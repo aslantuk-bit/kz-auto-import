@@ -244,9 +244,16 @@ def _reload(*names):
 def step_rebuild(rep):
     calc, = _reload("calc")
     _reload("glossary", "savings")
+    def parity_refs():
+        """Эталоны сверки сайта: советы и прочая техника считаются с новыми курсами (tips.py, vehicles.py)."""
+        tips, vehicles = _reload("tips", "vehicles")
+        (OUT / "tips_parity.json").write_text(json.dumps(tips.parity_cases(), ensure_ascii=False))
+        (OUT / "vehicles_parity.json").write_text(json.dumps(vehicles.parity_cases(), ensure_ascii=False))
+
     for title, fn in (("База ставок", lambda: _reload("build")[0].build()),
                       ("Сетка сценариев", lambda: calc.write_scenarios()),
                       ("Книга Excel", lambda: _reload("report")[0].main()),
+                      ("Эталоны сверки сайта", parity_refs),
                       ("Данные сайта", lambda: _reload("export_web")[0].main())):
         try:
             with contextlib.redirect_stdout(io.StringIO()):

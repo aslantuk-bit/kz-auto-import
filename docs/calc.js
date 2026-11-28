@@ -80,6 +80,13 @@
       return tax;
     }
 
+    // ОГПО за год нового страхователя (водитель 25+, стаж больше 2 лет) — как calc.ogpo
+    function ogpo(region, kind, years) {
+      const terr = K.OGPO_TERR[region || K.OGPO_REGION] ?? K.OGPO_TERR[K.OGPO_REGION] ?? 1;
+      return K.OGPO_BASE_MRP * K.MRP * terr * K.OGPO_TYPE[kind || "M1"] * ((years || 0) > K.OGPO_OLD_AFTER ? K.OGPO_OLD : 1) *
+        (kind === "moto" ? 1 : K.OGPO_NEWCOMER);
+    }
+
     function calc(c) {
       const v = c.price_eur * K.EUR;
       let base = baseEur(c) * K.EUR;
@@ -114,7 +121,8 @@
       r.excise = r.excise_cc + r.excise_lux;
       r.abroad = r.duty_abroad + r.vat_abroad + r.fees_abroad;
       r.total = r.duty + r.etp + r.customs_fee + r.excise_cc + r.excise_lux + r.vat + r.abroad + r.util + r.reg_fee + r.docs;
-      let market = K.MARKET["ОГПО_год"] + (c.mode === "ДТ" || c.mode === "ПТД" ? K.MARKET["брокер"] + K.MARKET["СВХ"] : 0);
+      r.ogpo = ogpo(c.region, "M1", regAge(c));
+      let market = r.ogpo + (c.mode === "ДТ" || c.mode === "ПТД" ? K.MARKET["брокер"] + K.MARKET["СВХ"] : 0);
       if (c.mode === "ДТ" || c.mode === "ПТД") market += K.MARKET["СБКТС"] + K.MARKET["ЭПТС"];
       if (transit(c)) { const a = K.ABROAD[country(c)]; market += a["посредник_eur"] * K.EUR + a["перегон_кзт"] + K.MARKET["СБКТС"] + K.MARKET["ЭПТС"]; }
       market += K.BANK_PCT * v + (c.origin === "третьи" ? K.AGENT_KZT : 0);
@@ -128,9 +136,10 @@
       const flags = [];
       if (c.mode === "ПТД" && c.age > 5) flags.push("ЭПТС по ПТД только до 5 лет (приказ МПС № 474, с 26.09.2026, по СМИ) — регистрация невозможна");
       if (r.duty_basis.startsWith("ВТО")) flags.push("условный выпуск: обращение только в РК");
+      if (c.mode === "ДТ" || c.mode === "ПТД") flags.push(K.FLAG_SBKTS_LIMIT, K.FLAG_EURO5);
       if (transit(c)) {
         const name = K.ABROAD[country(c)]["название"];
-        flags.push(`регистрация в РК не подтверждена: ЭПТС выдаёт ${name}, обмена данными ЭПТС с РК нет (Правила ЭПТС, п. 5-1; МПС РК), СБКТС физлицу на ввоз из ЕАЭС не выдают`);
+        flags.push(`регистрация в РК не подтверждена: ЭПТС выдаёт ${name}, обмена данными ЭПТС с РК нет (Правила ЭПТС, п. 5-1; МПС РК); документ о соответствии, оформленный там, в РК действует (ТР ТС 018/2011; письменная позиция МТИ от 11.11.2026)`);
         if (country(c) === "АМ") flags.push("путь из Армении — транзитом через Россию: риск утильсбора по коэффициенту 2");
         if (c.mode === "ЕАЭС_ФЛ") flags.push("НДС 16% в РК не начислен (ввоз не для бизнеса, НК ст. 514 п. 6); спорно для машины дороже 360 МРП (Критерии № 690)");
         if (c.fuel === "электро") flags.push(`электромобиль, ввезённый в ${name} по льготе ЕАЭС, нельзя передавать резидентам РК (Решение Совета ЕЭК № 111); расчёт — для растаможки по ЕТТ`);
@@ -141,7 +150,7 @@
       return r;
     }
 
-    return { calc, dutyEtt, dutyWto, etp, abroad, util, regFee, transportTax };
+    return { calc, dutyEtt, dutyWto, etp, abroad, util, regFee, transportTax, ogpo };
   }
 
   if (typeof module !== "undefined" && module.exports) module.exports = { make };

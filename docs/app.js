@@ -8,7 +8,7 @@
   const pct = (n, d = 0) => n.toFixed(d).replace(".", ",") + "%";
   const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-  const data = await (await fetch("data.json?v=1.7.1")).json();
+  const data = await (await fetch("data.json?v=1.8.0")).json();
   const K = KZCalc.make(data.constants);
   const C = data.constants;
   const now = new Date(), TODAY = { y: now.getFullYear(), m: now.getMonth() + 1 };
@@ -175,9 +175,11 @@
   yearSel.value = 2022; monthSel.value = 6;
   const KOL = data.kolesa || { models: {} };
   Object.entries(KOL.models).sort((a, b) => a[1].name.localeCompare(b[1].name)).forEach(([slug, m]) => $("#model").add(new Option(m.name, slug)));
+  Object.keys(C.OGPO_TERR).forEach((name) => $("#region").add(new Option(name, name)));
+  $("#region").value = C.OGPO_REGION;
   let selectedRoute = null;
 
-  // Ссылка на расчёт: #calc?p=15000&d=2000&c=EUR&f=бензин&v=2000&y=2022&m=6&mk=1
+  // Ссылка на расчёт: #calc?p=15000&d=2000&c=EUR&f=бензин&v=2000&y=2022&m=6&mk=1&r=г. Алматы (r — с версии 1.8.0)
   // (в ссылках до версии 1.2.0 параметра d нет: доставка тогда была внутри цены, поэтому d = 0)
   const [hashTab, hashQuery] = location.hash.slice(1).split("?");
   if (hashQuery) {
@@ -185,11 +187,12 @@
     const set = (id, v) => v != null && ($("#" + id).value = v);
     set("price", q.get("p")); set("deliv", q.get("d") ?? 0); set("cur", q.get("c")); set("fuel", q.get("f")); set("cc", q.get("v"));
     set("year", q.get("y")); set("month", q.get("m")); set("model", q.get("md")); $("#market").checked = q.get("mk") === "1";
+    if (q.get("r") && C.OGPO_TERR[q.get("r")] != null) $("#region").value = q.get("r");
   }
 
   // Последний расчёт хранится в браузере: после перезагрузки страницы поля заполнены теми же значениями.
   // Ссылка на расчёт (#calc?…) важнее сохранённого.
-  const STORE = "kzai.calc.v1", FIELDS = ["price", "deliv", "cur", "fuel", "cc", "year", "month", "model"];
+  const STORE = "kzai.calc.v1", FIELDS = ["price", "deliv", "cur", "fuel", "cc", "year", "month", "model", "region"];
   if (!hashQuery) {
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
@@ -215,12 +218,12 @@
     const y = +yearSel.value, m = +monthSel.value;
     const months = (TODAY.y - y) * 12 + (TODAY.m - m) - (now.getDate() < 15 ? 1 : 0);   // как в приложении
     const toEur = (x) => (x * data.fx[cur]) / data.fx.EUR;
-    return { priceEur: toEur(price), delivEur: toEur(deliv), price, deliv, cur, fuel, cc, age: Math.max(Math.floor(months / 12), 0), ageReg: TODAY.y - y, y, m };
+    return { priceEur: toEur(price), delivEur: toEur(deliv), price, deliv, cur, fuel, cc, age: Math.max(Math.floor(months / 12), 0), ageReg: TODAY.y - y, y, m, region: $("#region").value };
   }
 
   function renderCalc() {
     const car = readCar(), market = $("#market").checked, key = market ? "total_market" : "total";
-    const rows = ROUTES.map((r) => ({ ...r, ...K.calc({ price_eur: car.priceEur, delivery_eur: car.delivEur, fuel: car.fuel, cc: car.cc, age: car.age, mode: r.mode, origin: r.origin, age_reg: car.ageReg }) }));
+    const rows = ROUTES.map((r) => ({ ...r, ...K.calc({ price_eur: car.priceEur, delivery_eur: car.delivEur, fuel: car.fuel, cc: car.cc, age: car.age, mode: r.mode, origin: r.origin, age_reg: car.ageReg, region: car.region }) }));
     const ok = rows.filter((r) => !r.blocked);
     const pool = ok.length ? ok : rows;
     const best = pool.reduce((a, b) => (b[key] < a[key] ? b : a), pool[0]);
@@ -251,7 +254,8 @@
     const lines = COMPONENTS.filter(([k]) => r[k] > 0).map(([k, label, norm]) => `<tr><td>${label}</td><td class="num">${fmt(r[k])}</td><td>${esc(norm)}</td><td class="tip-cell">${esc(hint[PY_KEY[k]] || "")}</td></tr>`);
     lines.push(`<tr class="total"><td>Итого обязательные</td><td class="num">${fmt(r.total)}</td><td></td><td class="tip-cell">${esc(tp.routes[r.id] || "")}</td></tr>`);
     if (market && r.delivery) lines.push(`<tr><td>Доставка и страховка до границы ЕАЭС</td><td class="num">${fmt(r.delivery)}</td><td>ваша сумма; по ДТ входит в таможенную стоимость (ТК ЕАЭС ст. 40)</td><td></td></tr>`);
-    if (market) lines.push(`<tr><td>Рыночные расходы (оценка)</td><td class="num">${fmt(r.market)}</td><td>ОГПО, брокер, СВХ, СБКТС, ЭПТС, банк 0,5%, посредник за рубежом $500 — рыночные диапазоны</td><td></td></tr>`);
+    if (market) lines.push(`<tr><td>ОГПО на год</td><td class="num">${fmt(r.ogpo)}</td><td>Закон об ОГПО, ст. 19; ${esc(car.region)}, первый договор, водитель 25+ со стажем больше 2 лет</td><td></td></tr>`,
+      `<tr><td>Прочие рыночные расходы (оценка)</td><td class="num">${fmt(r.market - r.ogpo)}</td><td>брокер, СВХ, СБКТС, ЭПТС, банк 0,5%, посредник за рубежом $500 — рыночные диапазоны</td><td></td></tr>`);
     $("#route-table").innerHTML = `<thead><tr><th>Платёж</th><th class="num">Сумма, тг</th><th>Норма</th><th>Как сэкономить</th></tr></thead><tbody>${lines.join("")}</tbody>`;
     $("#route-flags").innerHTML = r.flags.map((f) => `<div class="flag">${esc(f)}</div>`).join("");
     $("#route-tax").textContent = `После регистрации — налог на транспорт около ${fmt(r.tax_year)} тг в год (НК ст. 565).`;
@@ -288,7 +292,7 @@
   $("#show-ru").addEventListener("change", () => { renderCalc(); saveCar(); });
   $("#share").addEventListener("click", async () => {
     const c = readCar();
-    const q = new URLSearchParams({ p: c.price, d: c.deliv, md: $("#model").value, c: c.cur, f: c.fuel, v: c.cc, y: c.y, m: c.m, mk: $("#market").checked ? 1 : 0 });
+    const q = new URLSearchParams({ p: c.price, d: c.deliv, md: $("#model").value, c: c.cur, f: c.fuel, v: c.cc, y: c.y, m: c.m, mk: $("#market").checked ? 1 : 0, r: c.region });
     const url = location.origin + location.pathname + "#calc?" + q.toString();
     history.replaceState(null, "", "#calc?" + q.toString());
     try { await navigator.clipboard.writeText(url); $("#share-status").textContent = "Ссылка скопирована — по ней откроется этот же расчёт."; }
@@ -309,7 +313,9 @@
   for (let y = TODAY.y; y >= 1990; y--) $("#vh-year").add(new Option(y, y));
   for (let m = 1; m <= 12; m++) $("#vh-month").add(new Option(m, m));
   $("#vh-year").value = TODAY.y - 4; $("#vh-month").value = 6;
-  const VH_STORE = "kzai.veh.v1", VH_FIELDS = ["vh-group", "vh-kind", "vh-price", "vh-cur", "vh-deliv", "vh-year", "vh-month", "vh-mass", "vh-payload", "vh-cc", "vh-kw"];
+  Object.keys(C.OGPO_TERR).forEach((name) => $("#vh-region").add(new Option(name, name)));
+  $("#vh-region").value = C.OGPO_REGION;
+  const VH_STORE = "kzai.veh.v1", VH_FIELDS = ["vh-group", "vh-kind", "vh-price", "vh-cur", "vh-deliv", "vh-year", "vh-month", "vh-mass", "vh-payload", "vh-cc", "vh-kw", "vh-region"];
   function fillKinds() {
     const g = $("#vh-group").value, cur = $("#vh-kind").value;
     $("#vh-kind").innerHTML = "";
@@ -328,13 +334,14 @@
   function renderVehicles() {
     const kind = $("#vh-kind").value, fields = VK[kind][3];
     document.querySelectorAll("#veh [data-f]").forEach((el) => (el.hidden = !fields.includes(el.dataset.f)));
+    $("#vh-region-f").hidden = VK[kind][1] === "Самоходная техника";
     const cur = $("#vh-cur").value, k = data.fx[cur] / data.fx.EUR, y = +$("#vh-year").value, mo = +$("#vh-month").value;
     const months = (TODAY.y - y) * 12 + (TODAY.m - mo) - (now.getDate() < 15 ? 1 : 0);
     const m = { kind, price_eur: (+$("#vh-price").value || 0) * k, age: Math.max(Math.floor(months / 12), 0), age_reg: TODAY.y - y,
       delivery_eur: (+$("#vh-deliv").value || 0) * k, mass: fields.includes("mass") ? +$("#vh-mass").value || 0 : 0,
       payload: fields.includes("payload") ? +$("#vh-payload").value || 0 : 0, cc: fields.includes("cc") ? Math.round(+$("#vh-cc").value || 0) : 0,
       kw: fields.includes("kw") ? +$("#vh-kw").value || 0 : 0, eco4: fields.includes("eco4") ? $("#vh-eco4").checked : true,
-      electric: fields.includes("electric") ? $("#vh-electric").checked : false, mode: "ДТ", origin: "третьи" };
+      electric: fields.includes("electric") ? $("#vh-electric").checked : false, mode: "ДТ", origin: "третьи", region: $("#vh-region").value };
     const rows = VH.routesFor(m).map(([id, mode, origin]) => ({ id, label: VH_ROUTE[id], ...VH.calcMachine({ ...m, mode, origin }) }));
     const third = rows.filter((r) => (r.id === "dt" || r.id === "ptd") && !new RegExp(C.BLOCKING).test(r["примечания"]));
     const best = third.reduce((a, b) => (b["итого_обязательные"] < a["итого_обязательные"] ? b : a), third[0]);
@@ -537,7 +544,7 @@
 
   /* ---------- спорные и о данных ---------- */
   function renderQuestions() {
-    $("#q-list").innerHTML = data.questions.map((q, i) => `<details class="q"><summary>${i + 1}. ${esc(q.q)}</summary><p><b>В чём неясность.</b> ${esc(q.issue)}</p><p><b>Как учтено.</b> ${esc(q.how)}</p></details>`).join("");
+    $("#q-list").innerHTML = data.questions.map((q, i) => `<details class="q"><summary>${i + 1}. ${esc(q.q)}</summary><p><b>В чём неясность.</b> ${esc(q.issue)}</p><p><b>Как учтено.</b> ${esc(q.how)}</p>${q.pos ? `<p><b>Есть письменная позиция госоргана:</b> ${esc(q.pos)}.</p>` : ""}</details>`).join("");
   }
   function renderAbout() {
     $("#cond-table").innerHTML = `<thead><tr><th>Условие</th><th>Категория ТС</th><th>Норма</th><th>Дост.</th></tr></thead><tbody>` +

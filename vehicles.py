@@ -57,7 +57,6 @@ ROUTES = (("dt", "ДТ", "третьи"), ("ptd", "ПТД", "третьи"), ("r
 # сертификат ТР ТС 010/031 на технику — «Д» (цен в РК не найдено, ориентир по РФ)
 MARKET = {"брокер": 100_000, "СВХ": 45_000, "СВХ_техника": 60_000, "СВХ_мото": 30_000, "СБКТС": 250_000,
           "СБКТС_мото": 120_000, "ЭПТС": 30_000, "сертификат": 300_000}
-OGPO = {"N1": 2.09, "N": 3.98, "moto": 1.0}   # коэффициент к базовой премии 1,9 МРП (Закон об ОГПО, ст. 19)
 
 
 @dataclass
@@ -75,6 +74,7 @@ class Machine:
     electric: bool = False       # мотоцикл электрический
     mode: str = "ДТ"
     origin: str = "третьи"
+    region: str = calc.OGPO_REGION   # регион учёта — для ОГПО
 
     @property
     def рег(self):
@@ -216,13 +216,20 @@ def transport_tax(m: Machine):
     return _band(m.payload, ((1, 3), (1.5, 5), (5, 7), (None, 9))) * MRP
 
 
+def ogpo(m: Machine):
+    """ОГПО за год (calc.ogpo): мото, N1 до 3,5 т как легковые, грузовые; машинам МИО не нужно."""
+    if m.kind in SELF:
+        return 0.0
+    kind = "moto" if m.kind == "moto" else ("N1" if m.mass <= 3.5 else "N")
+    return calc.ogpo(m.region, kind, m.рег)
+
+
 def _market(m: Machine):
     if m.kind in SELF:
         return MARKET["брокер"] + MARKET["СВХ_техника"] + MARKET["сертификат"]
     if m.kind == "moto":
-        return MARKET["брокер"] + MARKET["СВХ_мото"] + MARKET["СБКТС_мото"] + MARKET["ЭПТС"] + 1.9 * MRP * OGPO["moto"]
-    ogpo = 1.9 * MRP * (OGPO["N1"] if m.mass <= 3.5 else OGPO["N"])
-    return MARKET["брокер"] + MARKET["СВХ"] + MARKET["СБКТС"] + MARKET["ЭПТС"] + ogpo
+        return MARKET["брокер"] + MARKET["СВХ_мото"] + MARKET["СБКТС_мото"] + MARKET["ЭПТС"] + ogpo(m)
+    return MARKET["брокер"] + MARKET["СВХ"] + MARKET["СБКТС"] + MARKET["ЭПТС"] + ogpo(m)
 
 
 def calc_machine(m: Machine) -> dict:
@@ -244,7 +251,7 @@ def calc_machine(m: Machine) -> dict:
         if m.kind in VAT_OFFSET:
             flags.append("НДС можно уплатить методом зачёта — фактически 0, если держать технику 5 лет (ПП № 1199)")
     elif m.mode == "ПТД":
-        duty = duty_ett(m, v)            # к совокупному платежу — ЕТТ (ставки ВТО — спорно)
+        duty = duty_ett(m, v)            # к совокупному платежу — ЕТТ; ставки ВТО к ПТД не применяются (письменная позиция ДГД по г. Астане от 04.11.2026)
         r["ЕТП_СТП"] = duty + calc.VAT * (v + duty)
         r["ставка_пошлины"] = "СТП (ЕТТ + НДС)"
         if not ptd_allowed(m):
@@ -259,8 +266,8 @@ def calc_machine(m: Machine) -> dict:
     gov = ("пошлина", "ЕТП_СТП", "таможенный_сбор", "НДС", "утильсбор", "сбор_первичная_регистрация", "СРТС_и_номера")
     r["итого_обязательные"] = sum(r[k] for k in gov)
     # + банк за перевод продавцу; посредник-закупщик — только при покупке в третьих странах (calc.BANK_PCT, AGENT_KZT)
-    r["рыночные_оценка"] = ((_market(m) + calc.AGENT_KZT) if third else (0 if m.kind in SELF else 1.9 * MRP * OGPO["N"])) \
-        + calc.BANK_PCT * v
+    r["ОГПО_год"] = ogpo(m)
+    r["рыночные_оценка"] = ((_market(m) + calc.AGENT_KZT) if third else r["ОГПО_год"]) + calc.BANK_PCT * v
     r["доставка_кзт"] = deliv
     r["итого_с_рыночными"] = r["итого_обязательные"] + r["рыночные_оценка"] + deliv
     r["стоимость_кзт"] = v
@@ -269,6 +276,10 @@ def calc_machine(m: Machine) -> dict:
     r["регистрирует"] = ("МИО (гостехинспекция)" if m.kind in SELF else "МВД (спецЦОН)")
     if m.kind == "tractor_unit" and m.рег < 7:
         flags.append("международному перевозчику тягач до 7 лет регистрируется без сбора до 01.01.2028 (НК ст. 830)")
+    if third and m.mode in ("ДТ", "ПТД") and m.kind not in SELF:
+        flags.append(calc.FLAG_SBKTS_LIMIT)
+    if m.mode == "ПТД" and ptd_allowed(m):
+        flags.append(calc.FLAG_EURO5)
     if m.kind in SELF:
         flags.append("ОГПО для машин, которые регистрирует МИО, не требуется")
     r["примечания"] = "; ".join(flags)

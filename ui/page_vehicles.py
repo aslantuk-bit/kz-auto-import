@@ -12,7 +12,7 @@ GROUPS = list(dict.fromkeys(v[1] for v in V.KINDS.values()))
 YEARS = list(range(TODAY.year, 1989, -1))
 DEFAULTS = {"vh_group": GROUPS[0], "vh_kind": "truck_diesel", "vh_price": 40000.0, "vh_cur": "EUR",
             "vh_deliv": 3000.0, "vh_year": TODAY.year - 4, "vh_month": 6, "vh_mass": 18.0, "vh_payload": 10.0,
-            "vh_cc": 7700, "vh_kw": 150, "vh_eco4": True, "vh_electric": False}
+            "vh_cc": 7700, "vh_kw": 150, "vh_eco4": True, "vh_electric": False, "vh_region": calc.OGPO_REGION}
 ROUTE_LABEL = {"dt": "Третьи страны · ДТ", "ptd": "Третьи страны · ПТД", "ru_ul": "Россия/Беларусь · ЮЛ",
                "ru_fl": "Россия/Беларусь · ФЛ"}
 LINES = [("пошлина", "Пошлина", "ЕТТ ЕАЭС (Решение № 80) или ставки РК по ВТО (Решение № 59)"),
@@ -32,7 +32,7 @@ def _ages(year, month):
 def _inputs():
     fx = fx_rates()
     keep(DEFAULTS, valid={"vh_group": GROUPS, "vh_kind": list(V.KINDS), "vh_cur": list(fx), "vh_year": YEARS,
-                          "vh_month": list(range(1, 13))})
+                          "vh_month": list(range(1, 13)), "vh_region": list(calc.OGPO_TERR)})
     ss = st.session_state
     group = st.selectbox("Группа", GROUPS, key="vh_group")
     kinds = [k for k, v in V.KINDS.items() if v[1] == group]
@@ -66,6 +66,11 @@ def _inputs():
                                  help="Новый тягач с экоклассом 4+ — пошлина 5% вместо 10%")
     if "electric" in fields:
         vals["electric"] = st.toggle("Электрический", key="vh_electric")
+    if kind not in V.SELF:
+        vals["region"] = st.selectbox("Регион учёта — для ОГПО", list(calc.OGPO_TERR), key="vh_region",
+                                      help="ОГПО по формуле АРРФР: 1,9 МРП × коэффициент региона × тип (N1 до 3,5 т — "
+                                           "2,09, грузовые — 3,98, мото — 1,0) × 1,2 для первого договора, у мото без "
+                                           "надбавки; старше 7 лет × 1,1. Входит в рыночные расходы.")
     k_eur = fx[cur] / fx["EUR"]
     age, age_reg = _ages(year, month)
     return V.Machine(kind, price * k_eur, age, age_reg, deliv * k_eur, **vals)

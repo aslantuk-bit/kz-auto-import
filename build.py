@@ -53,6 +53,9 @@ def num(v):
 
 
 def reliability(status):
+    explicit = re.match(r"\s*([АБВГД])\s*[—–:-]", status or "")   # «Д: …», «А — …» в блоках H и I
+    if explicit:
+        return explicit.group(1)
     s = (status or "").lower()
     if any(k in s for k in ("не подтвержд", "спорно", "не принят")):
         return "Д"
@@ -63,7 +66,7 @@ def reliability(status):
         return "Г"
     if "сми" in s or "вторичн" in s:
         return "В"
-    if "разъяснен" in s:
+    if "разъяснен" in s or "письменная позиция" in s:
         return "Б"
     return "А"
 

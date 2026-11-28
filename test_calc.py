@@ -145,6 +145,22 @@ def test_constants_match_rates_table():
     assert sorted(ptd["стоимость_до"]) == [b[0] for b in calc.PTD_NEW[:-1]]
 
 
+def test_ogpo_formula():
+    """ОГПО по формуле ст. 19 Закона об ОГПО и примеры из блока D."""
+    t = pd.read_csv(OUT / "ставки.csv")
+    terr = t[(t["блок"] == "ОГПО ВТС") & t["субъект"].fillna("").str.startswith("регистрация ТС: ")]
+    assert len(terr) == len(calc.OGPO_TERR) == 20, len(terr)
+    close(calc.ogpo(), 43_313, 1)                                  # Алматы, до 7 лет, новичок
+    close(calc.ogpo("г. Алматы", "M1", 9), 47_644, 1)              # старше 7 лет — × 1,1
+    close(calc.ogpo("г. Астана"), 65_291, 1)
+    close(calc.ogpo("г. Алматы", "N"), 1.9 * MRP * 2.1016 * 3.98 * 1.2)
+    close(calc.ogpo("г. Алматы", "moto"), 1.9 * MRP * 2.1016)       # мото — без надбавки новичку
+    r = calc.calc(Car(15000, "бензин", 2000, 9, "ДТ", регион="г. Астана"))
+    close(r["ОГПО_год"], calc.ogpo("г. Астана", "M1", 9))
+    assert calc.FLAG_SBKTS_LIMIT in r["примечания"] and calc.FLAG_EURO5 in r["примечания"]
+    assert calc.FLAG_EURO5 not in calc.calc(Car(15000, "бензин", 2000, 4, "ЕАЭС_ФЛ", "РФ_РБ"))["примечания"]
+
+
 def run_all():
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

@@ -13,7 +13,7 @@ from ui.common import (COMP_LABEL, COMP_NORM, COMPONENTS, FUEL_LABEL, ROUTES, RU
 YEARS = list(range(TODAY.year, 1994, -1))
 DEFAULTS = {"calc_price": 15000.0, "calc_cur": "EUR", "calc_deliv": 2000.0, "calc_fuel": "бензин",
             "calc_vol": 2000, "calc_year": TODAY.year - 4, "calc_month": 6, "calc_market": False,
-            "calc_show_ru": False, "calc_model": ""}
+            "calc_show_ru": False, "calc_model": "", "calc_region": calc.OGPO_REGION}
 KIND = {"сейчас": "✅", "выбор": "🔁", "внимание": "⚠️"}
 
 
@@ -26,7 +26,7 @@ def _ages(year, month):
 def _inputs():
     fx = fx_rates()
     keep(DEFAULTS, valid={"calc_cur": list(fx), "calc_fuel": list(FUEL_LABEL), "calc_year": YEARS,
-                          "calc_month": list(range(1, 13))})
+                          "calc_month": list(range(1, 13)), "calc_region": list(calc.OGPO_TERR)})
     st.subheader("Машина")
     c1, c2 = st.columns([3, 2])
     price = c1.number_input("Цена покупки", min_value=0.0, step=500.0, format="%.0f", key="calc_price")
@@ -53,9 +53,13 @@ def _inputs():
     market = st.toggle("Доставка и рыночные расходы", key="calc_market",
                        help="Сама доставка, ОГПО, брокер, СВХ, СБКТС, ЭПТС, комиссия банка 0,5% и посредник за рубежом $500 — по серединам рыночных диапазонов, "
                             "не госплатежи.")
+    region = st.selectbox("Регион учёта — для ОГПО", list(calc.OGPO_TERR), key="calc_region",
+                          help="ОГПО по формуле АРРФР: 1,9 МРП × коэффициент региона × 2,09 × 1,2 для первого договора "
+                               "(× 1,1 для машины старше 7 лет). Коэффициент — для столицы и городов республиканского "
+                               "и областного значения; в остальных местах на 20% меньше.")
     price_eur = price * fx[cur] / fx["EUR"]
     deliv_eur = deliv * fx[cur] / fx["EUR"]
-    return price_eur, deliv_eur, fuel, 0 if ev else int(vol), year, month, market
+    return price_eur, deliv_eur, fuel, 0 if ev else int(vol), year, month, market, region
 
 
 def render():
@@ -64,11 +68,11 @@ def render():
                + as_of_line() + ".")
     left, right = st.columns([1, 2.4], gap="large")
     with left:
-        price_eur, deliv_eur, fuel, vol, year, month, with_market = _inputs()
+        price_eur, deliv_eur, fuel, vol, year, month, with_market, region = _inputs()
     age, age_reg = _ages(year, month)
     rows = []
     for rid, mode, origin, label, who in ROUTES:
-        car = calc.Car(price_eur, fuel, vol, age, mode, origin, age_reg, deliv_eur)
+        car = calc.Car(price_eur, fuel, vol, age, mode, origin, age_reg, deliv_eur, регион=region)
         r = calc.calc(car)
         r["акциз"] = r["акциз_объём"] + r["акциз_10pct"]
         rows.append({"id": rid, "маршрут": label, "как": who, **r})
@@ -137,8 +141,11 @@ def render():
                 if r["доставка_кзт"]:
                     lines.append({"Платёж": "Доставка и страховка до границы ЕАЭС", "Сумма, тг": money(r["доставка_кзт"]),
                                   "Норма": "ваша сумма; по ДТ входит в таможенную стоимость (ТК ЕАЭС ст. 40)"})
-                lines.append({"Платёж": "Рыночные расходы (оценка)", "Сумма, тг": money(r["рыночные_оценка"]),
-                              "Норма": "ОГПО, брокер, СВХ, СБКТС, ЭПТС, банк 0,5%, посредник за рубежом $500 — рыночные диапазоны"})
+                lines.append({"Платёж": "ОГПО на год", "Сумма, тг": money(r["ОГПО_год"]),
+                              "Норма": f"Закон об ОГПО, ст. 19; {region}, первый договор, водитель 25+ со стажем больше 2 лет"})
+                lines.append({"Платёж": "Прочие рыночные расходы (оценка)",
+                              "Сумма, тг": money(r["рыночные_оценка"] - r["ОГПО_год"]),
+                              "Норма": "брокер, СВХ, СБКТС, ЭПТС, банк 0,5%, посредник за рубежом $500 — рыночные диапазоны"})
             _md_table(pd.DataFrame(lines).fillna(""))
             if r["примечания"]:
                 for n in r["примечания"].split("; "):

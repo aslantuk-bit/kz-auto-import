@@ -15,6 +15,7 @@ from ui.common import OUT, ROOT, as_of_line, load_table
 
 
 def questions():
+    from questions import POSITION_LABEL
     st.title("Спорные вопросы")
     st.caption("Что не подтверждено первоисточником или трактуется по-разному, и как это учтено в расчётах.")
     q = load_table("спорные")
@@ -22,6 +23,8 @@ def questions():
         with st.expander(f"{i + 1}. {r['вопрос']}"):
             st.markdown(f"**В чём неясность.** {r['неясность']}")
             st.markdown(f"**Как учтено.** {r['как_учтено']}")
+            if r["позиция_госоргана"]:
+                st.markdown(f"**{POSITION_LABEL}:** {r['позиция_госоргана']}.")
 
 
 ICON = {"ok": "✅", "info": "ℹ️", "warn": "⚠️", "change": "🔄", "fail": "❌"}

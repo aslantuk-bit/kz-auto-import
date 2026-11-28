@@ -37,7 +37,6 @@
   const ROUTES = [["dt", "ДТ", "третьи"], ["ptd", "ПТД", "третьи"], ["ru_ul", "ЕАЭС_ЮЛ", "РФ_РБ"], ["ru_fl", "ЕАЭС_ФЛ", "РФ_РБ"]];
   const MARKET = { "брокер": 100000, "СВХ": 45000, "СВХ_техника": 60000, "СВХ_мото": 30000, "СБКТС": 250000,
     "СБКТС_мото": 120000, "ЭПТС": 30000, "сертификат": 300000 };
-  const OGPO = { N1: 2.09, N: 3.98, moto: 1.0 };
   const r0 = (x) => Math.floor(x + 0.5);
 
   function make(K) {
@@ -113,11 +112,16 @@
       if (m.kind === "dumper" && m.mass >= 40) return 0;
       return band(m.payload, [[1, 3], [1.5, 5], [5, 7], [null, 9]]) * MRP;
     }
+    function ogpo(m) {   // как vehicles.ogpo → calc.ogpo
+      if (SELF.has(m.kind)) return 0;
+      const kind = m.kind === "moto" ? "moto" : m.mass <= 3.5 ? "N1" : "N";
+      const terr = K.OGPO_TERR[m.region || K.OGPO_REGION] ?? K.OGPO_TERR[K.OGPO_REGION] ?? 1;
+      return K.OGPO_BASE_MRP * MRP * terr * K.OGPO_TYPE[kind] * (regAge(m) > K.OGPO_OLD_AFTER ? K.OGPO_OLD : 1) * (kind === "moto" ? 1 : K.OGPO_NEWCOMER);
+    }
     function market(m) {
       if (SELF.has(m.kind)) return MARKET["брокер"] + MARKET["СВХ_техника"] + MARKET["сертификат"];
-      if (m.kind === "moto") return MARKET["брокер"] + MARKET["СВХ_мото"] + MARKET["СБКТС_мото"] + MARKET["ЭПТС"] + 1.9 * MRP * OGPO.moto;
-      const ogpo = 1.9 * MRP * (m.mass <= 3.5 ? OGPO.N1 : OGPO.N);
-      return MARKET["брокер"] + MARKET["СВХ"] + MARKET["СБКТС"] + MARKET["ЭПТС"] + ogpo;
+      if (m.kind === "moto") return MARKET["брокер"] + MARKET["СВХ_мото"] + MARKET["СБКТС_мото"] + MARKET["ЭПТС"] + ogpo(m);
+      return MARKET["брокер"] + MARKET["СВХ"] + MARKET["СБКТС"] + MARKET["ЭПТС"] + ogpo(m);
     }
 
     function calcMachine(m) {
@@ -145,7 +149,8 @@
       r["сбор_первичная_регистрация"] = regFee(m);
       r["СРТС_и_номера"] = docsFee(m);
       r["итого_обязательные"] = r["пошлина"] + r["ЕТП_СТП"] + r["таможенный_сбор"] + r["НДС"] + r["утильсбор"] + r["сбор_первичная_регистрация"] + r["СРТС_и_номера"];
-      r["рыночные_оценка"] = (third ? market(m) + K.AGENT_KZT : SELF.has(m.kind) ? 0 : 1.9 * MRP * OGPO.N) + K.BANK_PCT * v;
+      r["ОГПО_год"] = ogpo(m);
+      r["рыночные_оценка"] = (third ? market(m) + K.AGENT_KZT : r["ОГПО_год"]) + K.BANK_PCT * v;
       r["доставка_кзт"] = deliv;
       r["итого_с_рыночными"] = r["итого_обязательные"] + r["рыночные_оценка"] + deliv;
       r["стоимость_кзт"] = v;
@@ -153,6 +158,8 @@
       r["налог_на_транспорт_год"] = transportTax(m);
       r["регистрирует"] = SELF.has(m.kind) ? "МИО (гостехинспекция)" : "МВД (спецЦОН)";
       if (m.kind === "tractor_unit" && regAge(m) < 7) flags.push("международному перевозчику тягач до 7 лет регистрируется без сбора до 01.01.2028 (НК ст. 830)");
+      if (third && (m.mode === "ДТ" || m.mode === "ПТД") && !SELF.has(m.kind)) flags.push(K.FLAG_SBKTS_LIMIT);
+      if (m.mode === "ПТД" && ptdAllowed(m)) flags.push(K.FLAG_EURO5);
       if (SELF.has(m.kind)) flags.push("ОГПО для машин, которые регистрирует МИО, не требуется");
       r["примечания"] = flags.join("; ");
       for (const k in r) if (typeof r[k] === "number") r[k] = r0(r[k]);
