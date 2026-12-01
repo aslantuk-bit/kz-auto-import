@@ -26,7 +26,6 @@ import subprocess
 import sys
 import urllib.request
 from datetime import date, datetime
-from pathlib import Path
 from xml.etree import ElementTree
 
 from paths import HOME, OUT, RAW

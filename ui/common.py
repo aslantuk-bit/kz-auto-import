@@ -2,7 +2,6 @@
 import json
 import sqlite3
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -14,7 +13,6 @@ TODAY = date.today()          # для возраста машины; дата �
 
 # Палитра: dataviz, категориальные слоты в фиксированном порядке (светлая тема).
 SLOTS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
-MUTED = "#b9bcc4"
 DIVERGING = ["#1c5cab", "#86b6ef", "#f0efec", "#f2a3a2", "#c23131"]
 
 # Платёж → подпись, норма, цвет. Порядок = порядок в стопке.
@@ -152,7 +150,3 @@ def remember(keys):
             STATE_FILE.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
         except OSError:
             pass   # не смогли сохранить на диск — в пределах сеанса значения всё равно сохранятся
-
-
-def note(text):
-    st.caption(text)
