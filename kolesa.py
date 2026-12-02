@@ -116,8 +116,33 @@ def fetch_live(slug, year):
             html = r.read().decode("utf-8", "replace")
     except Exception as e:
         raise RuntimeError(f"Kolesa не ответил программе ({e}); откройте выдачу в браузере") from e
-    res = parse_page(html, year)
+    return сохранить_выдачу(slug, year, parse_page(html, year))
+
+
+def _пусто(v):
+    return v is None or v == "" or v == [] or v == {}
+
+
+def дополнить(прежние, новые):
+    """«Не стирать, только дополнять»: поле, которое Kolesa не отдал или отдал пустым, остаётся прежним;
+    новое и изменившееся берётся из выдачи."""
+    итог = dict(новые)
+    for к, v in прежние.items():
+        if к not in итог or (_пусто(итог[к]) and not _пусто(v)):
+            итог[к] = v
+    return итог
+
+
+def сохранить_выдачу(slug, year, res):
+    """Записывает разобранную выдачу в файл цен. Пустая выдача (n == 0 или нет медианы; чаще всего сменилась вёрстка)
+    не затирает сохранённую непустую запись — RuntimeError, как при сбое выгрузки. Пустые поля новой выдачи
+    не затирают сохранённые."""
     data = load()
-    data.setdefault("models", {}).setdefault(slug, {"years": {}})["years"][str(year)] = res
+    годы = data.setdefault("models", {}).setdefault(slug, {"years": {}}).setdefault("years", {})
+    прежняя = годы.get(str(year)) or {}
+    if прежняя.get("n") and (not res.get("n") or res.get("med") is None):
+        raise RuntimeError("Kolesa вернул пустую выдачу (возможно, сменилась вёрстка); сохранённая цена оставлена без изменений")
+    res = дополнить(прежняя, res)
+    годы[str(year)] = res
     FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     return res
