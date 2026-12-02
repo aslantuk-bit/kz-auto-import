@@ -45,6 +45,16 @@ def style(ws, widths=None):
             if not widths else widths.get(i, 14)
 
 
+def _свойства_tas(путь):
+    """Свойства книги по правилу пользователя для документов этого ноутбука: автор и «Кем изменён» — TAS,
+    без следов openpyxl, настоящие даты (~/konst-analiz/tools/doc_meta.py). Нет инструмента — пропуск."""
+    import subprocess
+    from pathlib import Path
+    dm, py = Path.home() / "konst-analiz/tools/doc_meta.py", Path.home() / "docrag/.venv/bin/python"
+    if dm.exists() and py.exists():
+        subprocess.run([str(py), str(dm), "fix", путь], check=False, capture_output=True)
+
+
 def main():
     rates = pd.read_csv(f"{OUT}/ставки.csv")
     params = pd.read_csv(f"{OUT}/параметры.csv")
@@ -111,6 +121,7 @@ def main():
     con = sqlite3.connect(f"{OUT}/kz_auto_import.sqlite")
     con.execute("vacuum")
     con.close()
+    _свойства_tas(XLSX)
     print(XLSX)
     print(share.to_string())
     print(struct.to_string())
