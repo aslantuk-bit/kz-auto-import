@@ -137,6 +137,51 @@ def test_broken_prices_file_is_not_overwritten():
             _swap(kolesa, **old)
 
 
+def test_interrupted_table_writes_keep_previous_files():
+    """Обрыв при записи сценариев или книги оставляет прежний файл целым и не оставляет мусора."""
+    import shutil
+
+    import pandas as pd
+
+    def boom(path, *a, **k):
+        Path(path).write_text("обрезок", encoding="utf-8")
+        raise OSError("диск заполнен")
+
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d)
+        for f in (ROOT / "out").iterdir():
+            if f.suffix in (".csv", ".sqlite", ".xlsx"):
+                shutil.copy(f, out / f.name)
+        before = {f.name: f.read_bytes() for f in out.iterdir()}
+        import paths
+        old_out = _swap(paths, OUT=out)
+        old_report = _swap(report, OUT=out, XLSX=str(out / "kz_auto_import_2026-10.xlsx"))
+        old_csv = pd.DataFrame.to_csv
+        old_style = report.style
+        try:
+            pd.DataFrame.to_csv = lambda self, path, *a, **k: boom(path)
+            try:
+                calc.write_scenarios()
+            except OSError:
+                pass
+            pd.DataFrame.to_csv = old_csv
+
+            def broken_style(ws, widths=None):   # обрыв, когда листы уже пишутся в книгу
+                raise OSError("диск заполнен")
+            report.style = broken_style
+            try:
+                report.main()
+            except OSError:
+                pass
+        finally:
+            pd.DataFrame.to_csv, report.style = old_csv, old_style
+            _swap(paths, **old_out)
+            _swap(report, **old_report)
+        after = {f.name: f.read_bytes() for f in out.iterdir()}
+        assert sorted(after) == sorted(before)
+        assert [n for n in before if after[n] != before[n]] == []
+
+
 def test_publish_refused_after_failed_selfcheck():
     bad = {"пункты": [{"этап": "Самопроверка", "что": "Калькулятор", "статус": "fail"}]}
     old = _swap(actualize, last_report=lambda: bad, github_token=lambda: None)

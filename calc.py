@@ -417,9 +417,10 @@ def scenarios():
 
 def write_scenarios():
     import pandas as pd
-    from paths import OUT
+    from paths import OUT, replacing
     df = pd.DataFrame(scenarios())
-    df.to_csv(OUT / "сценарии.csv", index=False, encoding="utf-8-sig")
+    with replacing(OUT / "сценарии.csv") as tmp:
+        df.to_csv(tmp, index=False, encoding="utf-8-sig")
     print(len(df), "сценариев")
     return df
 

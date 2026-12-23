@@ -8,7 +8,7 @@ from openpyxl.utils import get_column_letter
 
 import glossary
 from questions import QUESTIONS
-from paths import OUT
+from paths import OUT, replacing
 XLSX = f"{OUT}/kz_auto_import_2026-10.xlsx"
 
 DICTIONARY = [
@@ -106,41 +106,43 @@ def main():
     struct = sc.groupby("маршрут")[struct_cols].sum()
     struct = (struct.div(struct.sum(axis=1), axis=0) * 100).round(1)
 
-    with pd.ExcelWriter(XLSX, engine="openpyxl") as xw:
-        pd.DataFrame({"Раздел": [
-            "Ставки", "Параметры", "Условия ввоза", "Сценарии", "Сводка: суммы",
-            "Сводка: доля", "Сводка: структура", "Спорные вопросы", "Источники", "ДТ и ПТД", "Термины",
-            "Словарь"],
-            "Что внутри": [
-            f"{len(rates)} ставок по всем платежам, нормализованы в одну таблицу",
-            "МРП, НДС, курсы НБРК на дату последней актуализации",
-            "запреты и ограничения, влияющие на ввоз и регистрацию",
-            f"{len(sc)} расчётов полной стоимости ввоза легковых (9 двигателей × 12 возрастов × 6 цен × 6 маршрутов)",
-            "медиана обязательных платежей, тг: бензин/гибрид 2,0 л по маршрутам, возрастам и ценам",
-            "медиана доли обязательных платежей от стоимости авто, %",
-            "из чего складываются платежи по маршрутам, % суммы",
-            "что не подтверждено первоисточником, как учтено, есть ли письменная позиция госоргана",
-            "нормативные акты и число опирающихся на них записей",
-            "чем отличаются декларация на товары и пассажирская таможенная декларация",
-            f"{len(glossary.TERMS)} терминов и сокращений с определениями",
-            "описание полей"]}).to_excel(xw, sheet_name="Оглавление", index=False)
-        rates.to_excel(xw, sheet_name="Ставки", index=False)
-        params.to_excel(xw, sheet_name="Параметры", index=False)
-        conds.to_excel(xw, sheet_name="Условия ввоза", index=False)
-        sc.drop(columns="возрастная_группа").to_excel(xw, sheet_name="Сценарии", index=False)
-        pivot.to_excel(xw, sheet_name="Сводка суммы")
-        share.to_excel(xw, sheet_name="Сводка доля")
-        struct.to_excel(xw, sheet_name="Сводка структура")
-        pd.DataFrame(QUESTIONS, columns=["вопрос", "в чём неясность", "как учтено", "письменная позиция госоргана"]) \
-            .to_excel(xw, sheet_name="Спорные вопросы", index=False)
-        src.to_excel(xw, sheet_name="Источники", index=False)
-        pd.DataFrame(glossary.DT_VS_PTD, columns=["что сравниваем", "ДТ", "ПТД"]) \
-            .to_excel(xw, sheet_name="ДТ и ПТД", index=False)
-        pd.DataFrame(glossary.TERMS, columns=["группа", "термин", "определение"]) \
-            .to_excel(xw, sheet_name="Термины", index=False)
-        pd.DataFrame(DICTIONARY, columns=["поле", "смысл"]).to_excel(xw, sheet_name="Словарь", index=False)
-        for ws in xw.book.worksheets:
-            style(ws)
+    with replacing(XLSX) as tmp:
+        with pd.ExcelWriter(tmp, engine="openpyxl") as xw:
+            pd.DataFrame({"Раздел": [
+                "Ставки", "Параметры", "Условия ввоза", "Сценарии", "Сводка: суммы",
+                "Сводка: доля", "Сводка: структура", "Спорные вопросы", "Источники", "ДТ и ПТД", "Термины",
+                "Словарь"],
+                "Что внутри": [
+                f"{len(rates)} ставок по всем платежам, нормализованы в одну таблицу",
+                "МРП, НДС, курсы НБРК на дату последней актуализации",
+                "запреты и ограничения, влияющие на ввоз и регистрацию",
+                f"{len(sc)} расчётов полной стоимости ввоза легковых (9 двигателей × 12 возрастов × 6 цен × 6 маршрутов)",
+                "медиана обязательных платежей, тг: бензин/гибрид 2,0 л по маршрутам, возрастам и ценам",
+                "медиана доли обязательных платежей от стоимости авто, %",
+                "из чего складываются платежи по маршрутам, % суммы",
+                "что не подтверждено первоисточником, как учтено, есть ли письменная позиция госоргана",
+                "нормативные акты и число опирающихся на них записей",
+                "чем отличаются декларация на товары и пассажирская таможенная декларация",
+                f"{len(glossary.TERMS)} терминов и сокращений с определениями",
+                "описание полей"]}).to_excel(xw, sheet_name="Оглавление", index=False)
+            rates.to_excel(xw, sheet_name="Ставки", index=False)
+            params.to_excel(xw, sheet_name="Параметры", index=False)
+            conds.to_excel(xw, sheet_name="Условия ввоза", index=False)
+            sc.drop(columns="возрастная_группа").to_excel(xw, sheet_name="Сценарии", index=False)
+            pivot.to_excel(xw, sheet_name="Сводка суммы")
+            share.to_excel(xw, sheet_name="Сводка доля")
+            struct.to_excel(xw, sheet_name="Сводка структура")
+            pd.DataFrame(QUESTIONS, columns=["вопрос", "в чём неясность", "как учтено", "письменная позиция госоргана"]) \
+                .to_excel(xw, sheet_name="Спорные вопросы", index=False)
+            src.to_excel(xw, sheet_name="Источники", index=False)
+            pd.DataFrame(glossary.DT_VS_PTD, columns=["что сравниваем", "ДТ", "ПТД"]) \
+                .to_excel(xw, sheet_name="ДТ и ПТД", index=False)
+            pd.DataFrame(glossary.TERMS, columns=["группа", "термин", "определение"]) \
+                .to_excel(xw, sheet_name="Термины", index=False)
+            pd.DataFrame(DICTIONARY, columns=["поле", "смысл"]).to_excel(xw, sheet_name="Словарь", index=False)
+            for ws in xw.book.worksheets:
+                style(ws)
+        _свойства_tas(str(tmp))   # свойства правятся до замены: на месте книги всегда готовый файл
     with sqlite3.connect(f"{OUT}/kz_auto_import.sqlite") as con:
         sc.drop(columns="возрастная_группа").to_sql("сценарии", con, if_exists="replace", index=False)
         pd.DataFrame(QUESTIONS, columns=["вопрос", "неясность", "как_учтено", "позиция_госоргана"]) \
@@ -150,7 +152,6 @@ def main():
     con = sqlite3.connect(f"{OUT}/kz_auto_import.sqlite")
     con.execute("vacuum")
     con.close()
-    _свойства_tas(XLSX)
     print(XLSX)
     print(share.to_string())
     print(struct.to_string())
