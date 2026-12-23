@@ -45,6 +45,13 @@ FX = {"EUR": EUR, "USD": _FX.get("USD", 450.62), "CNY": _FX.get("CNY", 67.33), "
 MARKET = {"СБКТС": 200_000, "ЭПТС": 30_000, "брокер": 75_000, "СВХ": 30_000}
 
 
+def full_years(year, month, today):
+    """Полных лет с выпуска (для таможни); «день рождения» машины — 15-е число месяца выпуска.
+    То же правило — docs/app.js."""
+    months = (today.year - year) * 12 + (today.month - month) - (1 if today.day < 15 else 0)
+    return max(months // 12, 0)
+
+
 def stale_notes(today=None):
     """Чем расчёт устарел на сегодня: МРП прошлого года, старые курсы, давняя сверка ставок. Те же тексты — docs/app.js."""
     today = today or date.today()

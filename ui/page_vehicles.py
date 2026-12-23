@@ -26,8 +26,7 @@ LINES = [("пошлина", "Пошлина", "ЕТТ ЕАЭС (Решение �
 
 
 def _ages(year, month):
-    months = (TODAY.year - year) * 12 + (TODAY.month - month) - (1 if TODAY.day < 15 else 0)
-    return max(months // 12, 0), TODAY.year - year
+    return calc.full_years(year, month, TODAY), TODAY.year - year
 
 
 def _inputs():

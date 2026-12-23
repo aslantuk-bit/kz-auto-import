@@ -43,9 +43,12 @@ def _cc(y, k):
     return int(round(float(v) * 1000)) if v else 2000
 
 
-def landed(price_eur, fuel, cc, year, route):
-    """Полная стоимость машины в РК на учёте, тг: цена + вывоз + доставка + платежи + рыночные расходы."""
-    age = max(TODAY_YEAR - year, 0)
+def landed(price_eur, fuel, cc, year, route, month=None):
+    """Полная стоимость машины в РК на учёте, тг: цена + вывоз + доставка + платежи + рыночные расходы.
+
+    Возраст для таможни — полные годы, как в калькуляторе, когда известен месяц выпуска. Когда известен только год
+    (все нынешние выгрузки abroad_*.json), это разность годов: машина 4 лет 11 месяцев считается пятилетней."""
+    age = calc.full_years(year, month, calc.AS_OF) if month else max(TODAY_YEAR - year, 0)
     best = None
     for mode in ("ДТ", "ПТД"):
         car = calc.Car(price_eur, FUEL[fuel], cc, age, mode, "третьи", TODAY_YEAR - year, route["delivery_eur"])
@@ -73,7 +76,7 @@ def rows():
                     continue
                 p = _price_eur(src, y)
                 cc = _cc(y, m)
-                tot, mode, r = landed(p, y["f"], cc, int(ys), route)
+                tot, mode, r = landed(p, y["f"], cc, int(ys), route, y.get("month"))
                 out.append({"категория": "Легковые", "страна": route["name"], "модель": kolesa.NAMES.get(slug, slug), "slug": slug,
                             "год": int(ys), "топливо": y["f"], "объём": cc, "пробег_там": y.get("km"),
                             "объявлений_там": y["n"], "цена_там_кзт": round(p * calc.EUR),

@@ -174,6 +174,39 @@ def test_ogpo_formula():
     assert calc.FLAG_EURO5 not in calc.calc(Car(15000, "бензин", 2000, 4, "ЕАЭС_ФЛ", "РФ_РБ"))["примечания"]
 
 
+def test_age_boundary_three_years():
+    # «новый» — меньше 3 полных лет: ставки для б/у начинаются с 3
+    close(calc.duty_ett(Car(25000, "бензин", 2900, 2)), 0.125 * 25000 * EUR)
+    close(calc.duty_ett(Car(25000, "бензин", 2900, 3)), max(0.20 * 25000, 0.44 * 2900) * EUR)
+    assert calc.duty_wto(Car(25000, "бензин", 2000, 2)) is None
+    close(calc.duty_wto(Car(25000, "бензин", 2000, 3)), 0.15 * 25000 * EUR)
+    close(calc.etp(Car(30000, "бензин", 2000, 2, "ПТД")), max(0.48 * 30000, 5.5 * 2000) * EUR)
+    close(calc.etp(Car(30000, "бензин", 2000, 3, "ПТД")), 2.7 * 2000 * EUR)
+
+
+def test_registration_fee_boundaries():
+    # «меньше 2» и «меньше 3» лет, считая год выпуска
+    fee = lambda years, fuel="бензин": calc.reg_fee(Car(1, fuel, 2000, 0, возраст_рег=years))  # noqa: E731
+    assert [fee(y) for y in (1, 2, 3)] == [0.25 * MRP, 50 * MRP, 500 * MRP]
+    assert [fee(y, "электро") for y in (1, 2, 3)] == [0.25 * MRP, 25 * MRP, 250 * MRP]
+
+
+def test_excise_starts_at_threshold_inclusive():
+    # акциз 10% — от 18 000 МРП включительно
+    at = calc.LUX_THRESHOLD / EUR
+    while at * EUR < calc.LUX_THRESHOLD:
+        at += 1e-9
+    close(calc.calc(Car(at, "бензин", 2000, 1, "ДТ"))["акциз_10pct"], 0.10 * calc.LUX_THRESHOLD)
+    assert calc.calc(Car(at - 0.01, "бензин", 2000, 1, "ДТ"))["акциз_10pct"] == 0
+
+
+def test_transport_tax_older_than_10_and_20():
+    # понижение — старше 10 и старше 20 лет: ровно 10 и ровно 20 ещё не «старше»
+    tax = lambda years: calc.transport_tax(Car(1, "бензин", 2000, 0, возраст_рег=years))  # noqa: E731
+    full = tax(10)
+    assert [tax(11), tax(20), tax(21)] == [full * 0.7, full * 0.7, full * 0.5]
+
+
 def run_all():
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

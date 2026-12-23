@@ -22,8 +22,7 @@ KIND = {"сейчас": "✅", "выбор": "🔁", "внимание": "⚠️
 
 def _ages(year, month):
     """Возраст для таможни (полных лет с выпуска) и для сбора за регистрацию (год − год выпуска)."""
-    months = (TODAY.year - year) * 12 + (TODAY.month - month) - (1 if TODAY.day < 15 else 0)
-    return max(months // 12, 0), TODAY.year - year
+    return calc.full_years(year, month, TODAY), TODAY.year - year
 
 
 def _inputs():

@@ -4,6 +4,7 @@ Kolesa — sources/raw/kolesa_machines.json (собрано в браузере:
 За рубежом — abroad_autoline.json (тягачи, экскаваторы; сырые объявления по годам) и abroad_autoscout_moto.json.
 Платежи — vehicles.calc_machine, самый дешёвый маршрут из третьих стран, на котором регистрация возможна.
 На Kolesa по каждой модели мало объявлений одного года, поэтому порог ниже, чем у легковых, — MIN_KOLESA.
+Месяца выпуска в объявлениях нет: возраст для таможни — разность годов (см. deals.landed).
 """
 import json
 import re
