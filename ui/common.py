@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 import calc
-from paths import HOME as ROOT, OUT  # noqa: E402
+from paths import HOME as ROOT, OUT, write_text  # noqa: E402
 DB = OUT / "kz_auto_import.sqlite"
 TODAY = date.today()          # для возраста машины; дата сверки ставок — calc.AS_OF, курсов — calc.FX_DATE
 
@@ -147,6 +147,6 @@ def remember(keys):
     if changed:
         try:
             STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            STATE_FILE.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+            write_text(STATE_FILE, json.dumps(saved, ensure_ascii=False))
         except OSError:
             pass   # не смогли сохранить на диск — в пределах сеанса значения всё равно сохранятся

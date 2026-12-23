@@ -28,7 +28,7 @@ import urllib.request
 from datetime import date, datetime
 from xml.etree import ElementTree
 
-from paths import HOME, OUT, RAW
+from paths import HOME, OUT, RAW, write_text
 
 PARAMS = RAW / "calc_params.json"
 WATCH = RAW / "watch.json"
@@ -92,7 +92,7 @@ def load(path):
 
 
 def save(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_text(path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
 def _d(s):
@@ -132,6 +132,11 @@ def step_fx(rep, today):
     if set(rates) != {"EUR", "USD", "CNY", "RUB"}:
         rep.add("Курсы", "Курсы НБРК", "fail", f"в ответе не все валюты: {sorted(rates)}", NBK.format(today))
         return
+    odd = [c for c, v in rates.items() if not v > 0 or (old.get(c) and not 2 / 3 < v / old[c] < 1.5)]
+    if odd:   # скорее сбой разбора или чужой ответ, чем настоящий курс: прежние курсы остаются
+        rep.add("Курсы", "Курсы НБРК", "fail", "не применены, неправдоподобные значения: "
+                + ", ".join(f"{c} {old.get(c)} → {rates[c]}" for c in odd), NBK.format(today))
+        return
     p["fx"] = {"date": fx_date.isoformat(), **rates}
     save(PARAMS, p)
     diff = ", ".join(f"{c} {old.get(c)} → {rates[c]}" for c in ("EUR", "USD", "CNY", "RUB") if old.get(c) != rates[c])
@@ -150,7 +155,10 @@ def step_acts(rep, texts):
             continue
         m = re.search(r"Обновленный с изменениями на:\s*([\d.]+)", texts[code])
         known = w["editions"].get(code)
-        if not m:
+        if not m and known:   # капча, заглушка или новая вёрстка: акт не сверен, дату сверки не двигать
+            rep.add("Акты", name, "warn", f"метки редакции на странице нет (в базе {known}) — акт не сверен, "
+                    "откройте его и проверьте", ADILET + code)
+        elif not m:
             rep.add("Акты", name, "info", "метки редакции на странице нет — проверяется по ставкам", ADILET + code)
         elif known is None:
             rep.add("Акты", name, "warn", f"редакция {m.group(1)} — раньше не записана; сверьте ставки и отметьте",
@@ -368,6 +376,10 @@ def github_token():
 def publish_site(token=None):
     """Заливает out/data.json в docs/data.json репозитория через GitHub API — сайт обновится за 1–2 минуты."""
     import base64
+    broken = [i["что"] for i in (last_report() or {}).get("пункты", [])
+              if i["этап"] in ("Пересборка", "Самопроверка") and i["статус"] == "fail"]
+    if broken:
+        raise RuntimeError("сайт не обновлён: последняя актуализация с ошибками (" + ", ".join(broken) + ")")
     token = token or github_token()
     if not token:
         raise RuntimeError("нет токена GitHub в связке ключей (git credential-osxkeychain)")

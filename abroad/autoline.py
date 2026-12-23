@@ -10,7 +10,7 @@ import statistics
 import time
 import urllib.request
 
-from paths import RAW
+from paths import RAW, write_text
 
 OUT = RAW / "abroad_autoline.json"
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -102,14 +102,14 @@ def pooled(data, key):
             if h.count("sl-item__title") < 25:
                 break
         done.append(url)
-        OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        write_text(OUT, json.dumps(data, ensure_ascii=False, indent=1))
         print(key, url.rsplit("/", 1)[-1], sum(len(v) for v in data["rows"].get(key, {}).values()), flush=True)
 
 
 def main():
     try:
         data = json.loads(OUT.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:   # повреждённый файл не заменять пустым — пусть будет ошибка
         data = {"source": "autoline.info / machineryline.info", "date": time.strftime("%Y-%m-%d"), "rows": {}}
     for key, sources in MAP.items():
         if key in POOLED:
@@ -129,7 +129,7 @@ def main():
                     if h.count("sl-item__title") < 25:
                         break
             data["rows"].setdefault(key, {})[str(y)] = rows
-            OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            write_text(OUT, json.dumps(data, ensure_ascii=False, indent=1))
             s = summarize(rows)
             print(key, y, len(rows), s and (s["n"], s["med_eur"]), flush=True)
 

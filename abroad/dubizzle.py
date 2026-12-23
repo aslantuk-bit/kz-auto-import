@@ -11,7 +11,7 @@ import statistics
 import sys
 import time
 
-from paths import RAW
+from paths import RAW, write_text
 
 OUT = RAW / "abroad_dubizzle.json"
 FUEL = {"Petrol": "бензин", "Diesel": "дизель", "Hybrid": "гибрид", "Electric": "электро", "Plug-in Hybrid": "гибрид"}
@@ -33,11 +33,16 @@ def summarize(rows, year):
 
 def main(path):
     raw = json.loads(open(path, encoding="utf-8").read())
-    data = {"source": "uae.dubizzle.com", "date": time.strftime("%Y-%m-%d"), "models": {}}
+    try:   # не стирать, только дополнять: прежние пары модель-год остаются
+        data = json.loads(OUT.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        data = {"source": "uae.dubizzle.com", "models": {}}
+    data["date"] = time.strftime("%Y-%m-%d")
     for key, rows in raw.items():
         slug, y = key.split("|")
-        data["models"].setdefault(slug, {})[y] = summarize(rows, int(y))
-    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        model = data["models"].setdefault(slug, {})
+        model[y] = summarize(rows, int(y)) or model.get(y)
+    write_text(OUT, json.dumps(data, ensure_ascii=False, indent=1))
     print(sum(1 for m in data["models"].values() for v in m.values() if v), "пар модель-год")
 
 

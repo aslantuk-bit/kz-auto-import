@@ -7,7 +7,7 @@
 """
 import json
 
-from paths import RAW
+from paths import RAW, write_text
 
 FILE = RAW / "kolesa_prices.json"
 
@@ -137,6 +137,11 @@ def сохранить_выдачу(slug, year, res):
     """Записывает разобранную выдачу в файл цен. Пустая выдача (n == 0 или нет медианы; чаще всего сменилась вёрстка)
     не затирает сохранённую непустую запись — RuntimeError, как при сбое выгрузки. Пустые поля новой выдачи
     не затирают сохранённые."""
+    if FILE.exists():
+        try:
+            json.loads(FILE.read_text(encoding="utf-8"))
+        except ValueError as e:   # load() вернул бы пустое, и запись стёрла бы все сохранённые цены
+            raise RuntimeError("файл сохранённых цен повреждён — новая цена не записана") from e
     data = load()
     годы = data.setdefault("models", {}).setdefault(slug, {"years": {}}).setdefault("years", {})
     прежняя = годы.get(str(year)) or {}
@@ -144,5 +149,5 @@ def сохранить_выдачу(slug, year, res):
         raise RuntimeError("Kolesa вернул пустую выдачу (возможно, сменилась вёрстка); сохранённая цена оставлена без изменений")
     res = дополнить(прежняя, res)
     годы[str(year)] = res
-    FILE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_text(FILE, json.dumps(data, ensure_ascii=False, indent=1))
     return res

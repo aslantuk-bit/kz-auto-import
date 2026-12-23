@@ -10,7 +10,7 @@ import time
 import urllib.parse
 import urllib.request
 
-from paths import RAW
+from paths import RAW, write_text
 
 OUT = RAW / "abroad_encar.json"
 # адрес Kolesa → (производитель, группа моделей, Y — корейская марка / N — импорт)
@@ -61,7 +61,7 @@ def summarize(rows):
 def main():
     try:
         data = json.loads(OUT.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:   # повреждённый файл не заменять пустым — пусть будет ошибка
         data = {"source": "api.encar.com", "date": time.strftime("%Y-%m-%d"), "models": {}}
     for slug, (make, group, ctype) in MAP.items():
         for y in YEARS:
@@ -72,7 +72,7 @@ def main():
             if s:
                 s["found"] = d.get("Count", 0)
             data["models"].setdefault(slug, {})[str(y)] = s
-            OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            write_text(OUT, json.dumps(data, ensure_ascii=False, indent=1))
             print(slug, y, s and (s["n"], s["med_krw"], s["f"], s["v"]), f"{dt:.1f}s", flush=True)
             if dt > 10:
                 raise SystemExit("Encar отвечает медленно — останавливаюсь")

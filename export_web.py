@@ -19,7 +19,7 @@ import glossary  # noqa: E402
 import kolesa  # noqa: E402
 from abroad import deals  # noqa: E402
 import savings  # noqa: E402
-from paths import OUT  # noqa: E402
+from paths import OUT, write_text  # noqa: E402
 
 DOCS = ROOT / "docs"
 RATE_COLS = {
@@ -93,7 +93,7 @@ def main():
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     targets = [OUT / "data.json"] + ([DOCS / "data.json"] if DOCS.is_dir() else [])
     for out in targets:
-        out.write_text(text)
+        write_text(out, text)
         print(out, f"{out.stat().st_size / 1024:.0f} КБ")
     return OUT / "data.json"
 

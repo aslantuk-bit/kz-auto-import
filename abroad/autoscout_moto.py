@@ -9,7 +9,7 @@ import statistics
 import time
 import urllib.request
 
-from paths import RAW
+from paths import RAW, write_text
 
 OUT = RAW / "abroad_autoscout_moto.json"
 COUNTRIES = "D%2CA%2CB%2CE%2CF%2CI%2CL%2CNL"
@@ -64,7 +64,7 @@ def summarize(ls):
 def main():
     try:
         data = json.loads(OUT.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:   # повреждённый файл не заменять пустым — пусть будет ошибка
         data = {"source": "autoscout24.de (8 стран ЕС)", "date": time.strftime("%Y-%m-%d"), "models": {}}
     for name, (slug, _, _, _) in MODELS.items():
         for y in YEARS:
@@ -77,7 +77,7 @@ def main():
             if s:
                 s["found"] = found
             data["models"].setdefault(name, {})[str(y)] = s
-            OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+            write_text(OUT, json.dumps(data, ensure_ascii=False, indent=1))
             print(name, y, found, s and (s["n"], s["med_export_eur"]), flush=True)
             time.sleep(3)
 
