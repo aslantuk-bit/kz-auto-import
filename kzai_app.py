@@ -5,6 +5,7 @@
 просто открывает вкладку. macOS не создаёт второй процесс запущенного бандла, поэтому
 запускающий процесс не должен жить долго.
 """
+import json
 import os
 import shutil
 import socket
@@ -18,7 +19,7 @@ PORT = 8790
 URL = f"http://localhost:{PORT}"
 FROZEN = getattr(sys, "frozen", False)
 DATA_DIRS = ("sources/raw", "out")
-DATA_VERSION = "1.8.0"   # поднимать, когда меняется состав данных в бандле (сценарии, таблицы)
+DATA_VERSION = "1.8.1"   # поднимать, когда меняется состав данных в бандле (сценарии, таблицы): tests/test_data_version.py
 
 
 def bundle_dir():
@@ -34,13 +35,15 @@ def data_home():
 def ensure_data(home):
     """Копирует базу из бандла в Application Support: при первом запуске и при новой версии данных.
 
-    Прежние данные при смене версии не удаляются, а переносятся в backup-<версия>-<время>.
+    Прежние данные при смене версии не удаляются, а переносятся в backup-<версия>-<время>; внесённое владельцем
+    (курсы и МРП новее вложенных, отмеченные редакции актов, цены Kolesa, журнал) возвращается оттуда (carry_over).
     """
     (home / "logs").mkdir(parents=True, exist_ok=True)
     if home == bundle_dir():
         return
     stamp = home / "data_version.txt"
     old = stamp.read_text().strip() if stamp.exists() else "до-1.2.0"
+    backup = None
     if old != DATA_VERSION and any((home / sub).exists() for sub in DATA_DIRS):
         backup = home / f"backup-{old}-{time.strftime('%Y%m%d-%H%M%S')}"
         for sub in DATA_DIRS:
@@ -50,7 +53,95 @@ def ensure_data(home):
     for sub in DATA_DIRS:
         if not (home / sub).exists():
             shutil.copytree(bundle_dir() / sub, home / sub)
+    new_params = backup is not None and carry_over(backup, home)
     stamp.write_text(DATA_VERSION)
+    if new_params:
+        rebuild()
+
+
+def _read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _iso(edition):
+    """«15.12.2026» → «20261215» для сравнения редакций."""
+    return "".join(reversed((edition or "").split(".")))
+
+
+def carry_over(old, home):
+    """Возвращает из прежних данных то, что новее вложенного в сборку. True — изменились параметры расчёта."""
+    from paths import write_text   # не сверху: paths читает KZAI_HOME, а main задаёт его позже импорта
+
+    def both(name):
+        a, b = _read_json(old / "sources" / "raw" / name), _read_json(home / "sources" / "raw" / name)
+        return (a, b) if a and b else (None, None)
+
+    def save(name, data):
+        write_text(home / "sources" / "raw" / name, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+    changed = False
+    was, new = both("calc_params.json")
+    if was:
+        before = dict(new)
+        if was.get("fx", {}).get("date", "") > new.get("fx", {}).get("date", ""):
+            new["fx"] = was["fx"]
+        built = new.get("as_of", "")
+        checked = was.get("as_of", "") > built            # актуализация сверяла акты позже сборки
+        marks = was.get("вручную", {})                    # что и когда задано в окне (actualize.set_params)
+        years = was.get("MRP_year", 0), new.get("MRP_year", 0)
+        for key in ("MRP", "MRP_year", "VAT", "CUSTOMS_FEE_MRP", "LUX_MRP"):
+            newer = checked or marks.get(key, "") >= built
+            if key.startswith("MRP") and years[0] != years[1]:
+                newer = years[0] > years[1]
+            if key in was and newer:
+                new[key] = was[key]
+        if checked:
+            new["as_of"] = was["as_of"]
+        kept = {k: d for k, d in marks.items() if d >= built}
+        if kept:
+            new["вручную"] = kept
+        changed = new != before
+        if changed:
+            save("calc_params.json", new)
+
+    was, new = both("watch.json")
+    if was:
+        editions = new.setdefault("editions", {})
+        later = {k: v for k, v in was.get("editions", {}).items() if _iso(v) > _iso(editions.get(k))}
+        if later:
+            editions.update(later)
+            save("watch.json", new)
+
+    was, new = both("kolesa_prices.json")
+    if was:
+        added = False
+        for slug, model in was.get("models", {}).items():
+            years = new.setdefault("models", {}).setdefault(slug, {"years": {}}).setdefault("years", {})
+            for year, rec in model.get("years", {}).items():
+                cur = years.get(year)
+                if cur is None or (rec.get("date") or was.get("date") or "") > (cur.get("date") or new.get("date") or ""):
+                    years[year] = rec
+                    added = True
+        if added:
+            save("kolesa_prices.json", new)
+
+    journal = Path("out") / "актуализация_журнал.csv"
+    if (old / journal).exists() and not (home / journal).exists():
+        shutil.copy2(old / journal, home / journal)
+    return changed
+
+
+def rebuild():
+    """Таблицы из сборки посчитаны по вложенным курсам — пересчитать по перенесённым (как «Только пересобрать»)."""
+    try:
+        sys.path.insert(0, str(bundle_dir()))
+        import actualize
+        actualize.run(offline=True)
+    except Exception as e:  # приложение должно открыться и без пересборки: кнопка есть в «Актуализации»
+        print(f"пересборка после переноса курсов не удалась: {e}", file=sys.stderr)
 
 
 def port_busy():

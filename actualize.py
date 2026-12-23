@@ -339,11 +339,10 @@ def run(offline=False, today=None, progress=None):
 def apply(action):
     """Принять найденное: новое значение параметра или проверенную редакцию акта. Затем — пересборка."""
     if action["type"] == "param":
-        p = load(PARAMS)
-        p[action["key"]] = action["value"]
+        values = {action["key"]: action["value"]}
         if action["key"] == "MRP":
-            p["MRP_year"] = load(WATCH)["mrp_law"]["year"]
-        save(PARAMS, p)
+            values["MRP_year"] = load(WATCH)["mrp_law"]["year"]
+        set_params(**values)
     elif action["type"] == "edition":
         w = load(WATCH)
         w["editions"][action["key"]] = action["value"]
@@ -358,9 +357,13 @@ def apply(action):
 
 
 def set_params(**values):
-    """Ручная правка параметров (МРП нового года, НДС и т. п.)."""
+    """Ручная правка параметров (МРП нового года, НДС и т. п.). Изменённое помечается датой — чтобы
+    установка новой сборки не заменила его вложенным (kzai_app.carry_over)."""
     p = load(PARAMS)
-    p.update({k: v for k, v in values.items() if v is not None})
+    for k, v in values.items():
+        if v is not None and v != p.get(k):
+            p[k] = v
+            p.setdefault("вручную", {})[k] = date.today().isoformat()
     save(PARAMS, p)
 
 

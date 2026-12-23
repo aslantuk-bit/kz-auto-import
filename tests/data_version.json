@@ -1,0 +1,12 @@
+{
+ "DATA_VERSION": "1.8.1",
+ "files": {
+  "сценарии.csv": "3d514f96edaba7cfa268a9e3b2353eb676973747be81391f48d157d36b0f72e0",
+  "ставки.csv": "1b4d326ca092c8e7ce0d549f5bbd0a25b98ff7a48c3da7ef8c1b7e632a06b2d7",
+  "параметры.csv": "a2cd4cee76238c5d827c4e1d35a960e91f645560996aa01b9fa1f0e99760a0c0",
+  "условия.csv": "c5c68be2acd94b3cf527cfcf4e1f8192d8a240dd69fd21364532ad1d06a22635",
+  "источники.csv": "57217118f02a941427027438e0245a395a82b8d8c09559c1aac7b949b1cda03d",
+  "kz_auto_import.sqlite": "a0eb6b5b1201232824bcedcd709fd7db08746b1405adc26d4cc17da5d9a3c308",
+  "kz_auto_import_2026-10.xlsx": "c51e0c61d60e016f070368dcf31fb780c29d70bb0c3b790f46d91c07e6a38258"
+ }
+}
