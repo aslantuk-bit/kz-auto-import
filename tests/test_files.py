@@ -137,6 +137,27 @@ def test_broken_prices_file_is_not_overwritten():
             _swap(kolesa, **old)
 
 
+def test_years_in_savings_follow_the_data():
+    """Годы выпуска в «Как сэкономить» — от года сверки ставок, а не вписаны буквами."""
+    import savings
+    old = _swap(calc, AS_OF=date(2027, 2, 1), MRP_YEAR=2027)
+    try:
+        text = json.dumps(savings.compute()["sections"], ensure_ascii=False)
+    finally:
+        _swap(calc, **old)
+    for part in ("для машины 2025 года это", "2027 или 2026", "регистрация в 2027", "машина 2025 года становится",
+                 "Машина 2026 года в 2028-м", "при МРП 2027 года", "декабря 2024 года в 2027-м", "января 2025-го"):
+        assert part in text, part
+
+
+def test_calendar_reminds_about_texts_with_written_years():
+    rep = actualize.Report()
+    actualize.step_calendar(rep, date(2026, 12, 1))
+    assert not any("Годы в текстах" in i["что"] for i in rep.items)
+    actualize.step_calendar(rep, date(2027, 1, 10))
+    assert any(i["что"] == "Годы в текстах" and i["статус"] == "warn" for i in rep.items)
+
+
 def test_interrupted_table_writes_keep_previous_files():
     """Обрыв при записи сценариев или книги оставляет прежний файл целым и не оставляет мусора."""
     import shutil

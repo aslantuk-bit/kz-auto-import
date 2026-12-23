@@ -234,6 +234,9 @@ def _fmt(key, v):
     return f"{v * 100:g}%" if key == "VAT" else f"{v:,}".replace(",", " ") + (" МРП" if key.endswith("_MRP") else "")
 
 
+TEXT_YEAR = 2026   # на этот год написаны тексты, где даты вписаны буквами
+
+
 def step_calendar(rep, today):
     p = load(PARAMS)
     as_of = date.fromisoformat(p["as_of"])
@@ -243,6 +246,12 @@ def step_calendar(rep, today):
     if today.month == 12:
         rep.add("Календарь", "Конец года", "info", "с 1 января машины становятся на год старше для сбора за "
                                                   "регистрацию и меняется МРП — регистрируйте до 31 декабря")
+    if today.year > TEXT_YEAR:
+        rep.add("Календарь", "Годы в текстах", "warn",
+                f"в текстах остались вписанные буквами даты {TEXT_YEAR} года: «Как сэкономить» (Евро-5 с 01.01.2027, "
+                "СБКТС с 25.12.2026, «на октябрь 2026 года» про Кыргызстан), советы с проектом МРП на 2027 год "
+                "(tips.py, docs/tips.js, savings.py), «Спорные вопросы» (ОГПО на 2026 год), подписи «тг (2026)» и имя "
+                "книги kz_auto_import_2026-10.xlsx — проверьте и поправьте")
 
 
 def _reload(*names):
