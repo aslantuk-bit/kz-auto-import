@@ -1,5 +1,6 @@
 """Грузовики, тягачи, спецмашины, мотоциклы и самоходная техника: платежи по маршрутам ввоза."""
 from dataclasses import replace
+from datetime import date
 
 import pandas as pd
 import streamlit as st
@@ -77,12 +78,23 @@ def _inputs():
 
 
 def render():
+    global TODAY, YEARS   # как в калькуляторе: не дата запуска сервера
+    TODAY = date.today()
+    YEARS = list(range(TODAY.year, 1989, -1))
     st.title("Грузовики, мотоциклы, спецтехника")
     st.caption("Платежи при ввозе в РК с постановкой на учёт: грузовики, седельные тягачи, спецмашины на шасси, "
                "мотоциклы, тракторы, комбайны, погрузчики и дорожно-строительная техника. " + as_of_line() + ".")
     left, right = st.columns([1, 2.4], gap="large")
     with left:
         m = _inputs()
+    for note in calc.stale_notes(TODAY):
+        st.warning(note)
+    fields = V.KINDS[m.kind][3]
+    if m.price_eur <= 0 or ("cc" in fields and m.cc <= 0 and not m.electric):
+        with right:
+            st.info("Укажите цену покупки и объём двигателя — без них расчёт был бы неверным.")
+        remember(DEFAULTS)
+        return
     rows = []
     for rid, mode, origin in V.routes_for(m):
         r = V.calc_machine(replace(m, mode=mode, origin=origin))

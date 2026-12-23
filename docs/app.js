@@ -5,10 +5,18 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmt = (n) => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString("ru-RU"));
   const mln = (n) => (n / 1e6).toFixed(1).replace(".", ",") + " млн";
-  const pct = (n, d = 0) => n.toFixed(d).replace(".", ",") + "%";
+  const pct = (n, d = 0) => (Number.isFinite(n) ? n.toFixed(d).replace(".", ",") + "%" : "—");
   const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-  const data = await (await fetch("data.json?v=1.8.0")).json();
+  let data;
+  try {
+    const res = await fetch("data.json?v=1.8.1");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    data = await res.json();
+  } catch (e) {
+    document.getElementById("asof").textContent = "Не удалось загрузить ставки (data.json) — обновите страницу. Цифры на ней без данных неверны.";
+    throw e;
+  }
   const K = KZCalc.make(data.constants);
   const C = data.constants;
   const now = new Date(), TODAY = { y: now.getFullYear(), m: now.getMonth() + 1 };
@@ -16,6 +24,11 @@
   $("#asof").textContent = `Ставки сверены ${dmy(data.asOf)} · МРП ${fmt(C.MRP)} тг · EUR ${C.EUR.toFixed(2).replace(".", ",")} тг на ${dmy(data.fxDate)}`;
   $("#asof-about").textContent = dmy(data.asOf);
   $("#asof-foot").textContent = `Ставки сверены ${dmy(data.asOf)}`;
+  const stale = [];   // те же тексты, что calc.stale_notes
+  if (TODAY.y > C.MRP_YEAR) stale.push(`Идёт ${TODAY.y} год, а расчёт — по МРП ${C.MRP_YEAR} года (${C.MRP} тг): сборы, утильсбор, порог акциза и ОГПО по МРП ${TODAY.y} года здесь не пересчитаны.`);
+  if (Math.floor((Date.UTC(TODAY.y, TODAY.m - 1, now.getDate()) - Date.parse(data.fxDate)) / 864e5) > 30) stale.push(`Курсы валют старые — на ${dmy(data.fxDate)}: суммы в тенге могут заметно отличаться.`);
+  $("#stale").hidden = !stale.length;
+  $("#stale").innerHTML = stale.map((t) => `<div class="flag">${esc(t)}</div>`).join("");
 
   const COMPONENTS = [
     ["duty", "Пошлина", "ЕТТ ЕАЭС (Решение № 80) или ставки РК по ВТО (Решение № 59)", "--s1"],
@@ -184,7 +197,8 @@
   const [hashTab, hashQuery] = location.hash.slice(1).split("?");
   if (hashQuery) {
     const q = new URLSearchParams(hashQuery);
-    const set = (id, v) => v != null && ($("#" + id).value = v);
+    // чужое значение списка из ссылки (валюта, год…) оставляло бы поле пустым и давало NaN во всех суммах
+    const set = (id, v) => { const el = $("#" + id); if (v != null && (!el.options || [...el.options].some((o) => o.value === String(v)))) el.value = v; };
     set("price", q.get("p")); set("deliv", q.get("d") ?? 0); set("cur", q.get("c")); set("fuel", q.get("f")); set("cc", q.get("v"));
     set("year", q.get("y")); set("month", q.get("m")); set("model", q.get("md")); $("#market").checked = q.get("mk") === "1";
     if (q.get("r") && C.OGPO_TERR[q.get("r")] != null) $("#region").value = q.get("r");
@@ -223,6 +237,9 @@
 
   function renderCalc() {
     const car = readCar(), market = $("#market").checked, key = market ? "total_market" : "total";
+    const need = car.priceEur <= 0 || (car.fuel !== "электро" && car.cc <= 0);
+    $("#need").hidden = !need;
+    $("#need").textContent = need ? "Укажите цену покупки и объём двигателя — без них суммы ниже неверны." : "";
     const rows = ROUTES.map((r) => ({ ...r, ...K.calc({ price_eur: car.priceEur, delivery_eur: car.delivEur, fuel: car.fuel, cc: car.cc, age: car.age, mode: r.mode, origin: r.origin, age_reg: car.ageReg, region: car.region }) }));
     const ok = rows.filter((r) => !r.blocked);
     const pool = ok.length ? ok : rows;
@@ -342,6 +359,9 @@
       payload: fields.includes("payload") ? +$("#vh-payload").value || 0 : 0, cc: fields.includes("cc") ? Math.round(+$("#vh-cc").value || 0) : 0,
       kw: fields.includes("kw") ? +$("#vh-kw").value || 0 : 0, eco4: fields.includes("eco4") ? $("#vh-eco4").checked : true,
       electric: fields.includes("electric") ? $("#vh-electric").checked : false, mode: "ДТ", origin: "третьи", region: $("#vh-region").value };
+    const need = m.price_eur <= 0 || (fields.includes("cc") && m.cc <= 0 && !m.electric);
+    $("#vh-need").hidden = !need;
+    $("#vh-need").textContent = need ? "Укажите цену покупки и объём двигателя — без них суммы ниже неверны." : "";
     const rows = VH.routesFor(m).map(([id, mode, origin]) => ({ id, label: VH_ROUTE[id], ...VH.calcMachine({ ...m, mode, origin }) }));
     const third = rows.filter((r) => (r.id === "dt" || r.id === "ptd") && !new RegExp(C.BLOCKING).test(r["примечания"]));
     const best = third.reduce((a, b) => (b["итого_обязательные"] < a["итого_обязательные"] ? b : a), third[0]);

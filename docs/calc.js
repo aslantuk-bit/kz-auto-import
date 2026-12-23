@@ -131,7 +131,7 @@
       r.total_market = r.total + market + r.delivery;
       r.value_kzt = v;
       r.customs_value = c.mode === "ДТ" || transit(c) ? baseEur(c) * K.EUR : c.mode === "ПТД" ? v : 0;
-      r.share_pct = 100 * r.total / v;
+      r.share_pct = v ? 100 * r.total / v : 0;
       r.tax_year = transportTax(c);
       const flags = [];
       if (c.mode === "ПТД" && c.age > 5) flags.push("ЭПТС по ПТД только до 5 лет (приказ МПС № 474, с 26.09.2026, по СМИ) — регистрация невозможна");

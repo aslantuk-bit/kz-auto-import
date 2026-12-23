@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=1.8.0">
+<link rel="stylesheet" href="style.css?v=1.8.1">
 </head>
 <body>
 <header class="top">
@@ -40,6 +40,7 @@
 </nav>
 
 <main>
+  <div class="flags" id="stale" hidden></div>
   <div class="wrap">
 
     <section id="calc" role="tabpanel">
@@ -98,6 +99,7 @@
 
         <div class="stack">
           <div class="card verdict">
+            <div class="flag" id="need" hidden></div>
             <div class="best" id="best">—</div>
             <div class="figures">
               <div class="figure"><div class="label">Платежи</div><div class="value" id="best-total">—</div></div>
@@ -168,6 +170,7 @@
         </div>
         <div class="stack">
           <div class="card verdict">
+            <div class="flag" id="vh-need" hidden></div>
             <div class="best" id="vh-best">—</div>
             <div class="figures">
               <div class="figure"><div class="label">Платежи</div><div class="value" id="vh-total">—</div></div>
@@ -322,9 +325,9 @@
 </main>
 <footer><div class="wrap"><span>Автор — TAS · Aseke</span><span>Бесплатно, в помощь всем</span><span id="asof-foot">Ставки сверены 15.10.2026</span><span>Справочный расчёт, не официальная позиция госорганов</span><a href="https://github.com/aslantuk-bit/kz-auto-import">Исходники на GitHub</a></div></footer>
 <div class="tip" id="tip" hidden></div>
-<script src="calc.js?v=1.8.0"></script>
-<script src="tips.js?v=1.8.0"></script>
-<script src="vehicles.js?v=1.8.0"></script>
-<script src="app.js?v=1.8.0"></script>
+<script src="calc.js?v=1.8.1"></script>
+<script src="tips.js?v=1.8.1"></script>
+<script src="vehicles.js?v=1.8.1"></script>
+<script src="app.js?v=1.8.1"></script>
 </body>
 </html>

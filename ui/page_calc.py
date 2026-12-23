@@ -1,4 +1,6 @@
 """Калькулятор: одна машина → платежи по всем маршрутам ввоза."""
+from datetime import date
+
 import pandas as pd
 import streamlit as st
 
@@ -63,12 +65,22 @@ def _inputs():
 
 
 def render():
+    global TODAY, YEARS   # сервер работает неделями: возраст и сбор за регистрацию — от сегодняшней даты
+    TODAY = date.today()
+    YEARS = list(range(TODAY.year, 1994, -1))
     st.title("Калькулятор ввоза")
     st.caption("Все платежи при ввозе легкового автомобиля в РК с постановкой на учёт, сразу по шести маршрутам. "
                + as_of_line() + ".")
     left, right = st.columns([1, 2.4], gap="large")
     with left:
         price_eur, deliv_eur, fuel, vol, year, month, with_market, region = _inputs()
+    for note in calc.stale_notes(TODAY):
+        st.warning(note)
+    if price_eur <= 0 or (fuel != "электро" and vol <= 0):
+        with right:
+            st.info("Укажите цену покупки и объём двигателя — без них расчёт был бы неверным.")
+        remember(DEFAULTS)
+        return
     age, age_reg = _ages(year, month)
     rows = []
     for rid, mode, origin, label, who in ROUTES:
