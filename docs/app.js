@@ -291,7 +291,7 @@
     const landed = best.value_kzt + best.total_market, diff = y.med - landed;
     const fig = (l, v) => `<div class="figure"><div class="label">${l}</div><div class="value" style="font-size:clamp(18px,2.6vw,24px)">${v}</div></div>`;
     el.innerHTML = title + `<div class="figures">${fig("Ввоз под ключ", mln(landed) + " тг")}${fig("Kolesa, медиана", mln(y.med) + " тг")}${fig(diff > 0 ? "Ввоз выгоднее" : "Купить здесь дешевле", mln(Math.abs(diff)) + " тг")}</div>` +
-      `<p class="note" style="margin:6px 0 0">По ${y.n} объявлениям из ${fmt(y.found)}${y.v ? `, обычно ${y.v} л` : ""}${y.f ? `, ${y.f}` : ""}; разброс ${mln(y.p25)}–${mln(y.p75)} тг. Kolesa.kz на ${KOL.date ? KOL.date.slice(0, 10).split("-").reverse().join(".") : "—"}. Цены объявлений — цены продавцов, торг обычно 5–10%; машины уже на учёте в РК. «Ввоз под ключ» — цена, доставка, все платежи и рыночные расходы по самому дешёвому маршруту. <a href="${url}" target="_blank" rel="noopener">Объявления на Kolesa</a></p>`;
+      `<p class="note" style="margin:6px 0 0">По ${y.n} объявлениям из ${fmt(y.found)}${y.v ? `, обычно ${y.v} л` : ""}${y.f ? `, ${y.f}` : ""}; разброс ${mln(y.p25)}–${mln(y.p75)} тг. Kolesa.kz на ${y.date || KOL.date ? dmy((y.date || KOL.date).slice(0, 10)) : "—"}. Цены объявлений — цены продавцов, торг обычно 5–10%; машины уже на учёте в РК. «Ввоз под ключ» — цена, доставка, все платежи и рыночные расходы по самому дешёвому маршруту. <a href="${url}" target="_blank" rel="noopener">Объявления на Kolesa</a></p>`;
   }
 
   function renderTips(items) {

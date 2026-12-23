@@ -6,6 +6,7 @@
 цены продавцов, а не сделок; машины в объявлениях уже растаможены и стоят на учёте в РК.
 """
 import json
+from datetime import date
 
 from paths import RAW, write_text
 
@@ -51,12 +52,13 @@ def search_url(slug, year):
 
 
 def market(slug, year, data=None):
-    """Цена на Kolesa для модели и года: {med, p25, p75, n, found, v, f, url} или None."""
+    """Цена на Kolesa для модели и года: {med, p25, p75, n, found, v, f, date, url} или None.
+    date — когда собрана запись; у записей без своей даты — дата файла."""
     data = data or load()
     y = data["models"].get(slug, {}).get("years", {}).get(str(year))
     if not y or y.get("n", 0) < MIN_ADS:
         return None
-    return {**y, "url": search_url(slug, year)}
+    return {**y, "date": y.get("date") or data.get("date"), "url": search_url(slug, year)}
 
 
 def compare(slug, year, landed_kzt, data=None):
@@ -135,8 +137,9 @@ def дополнить(прежние, новые):
 
 def сохранить_выдачу(slug, year, res):
     """Записывает разобранную выдачу в файл цен. Пустая выдача (n == 0 или нет медианы; чаще всего сменилась вёрстка)
-    не затирает сохранённую непустую запись — RuntimeError, как при сбое выгрузки. Пустые поля новой выдачи
-    не затирают сохранённые."""
+    не затирает сохранённую непустую запись — RuntimeError, как при сбое выгрузки. Так же не заменяется запись
+    с MIN_ADS и более объявлениями выдачей, где их меньше. Пустые поля новой выдачи не затирают сохранённые.
+    У записи — своя дата сбора."""
     if FILE.exists():
         try:
             json.loads(FILE.read_text(encoding="utf-8"))
@@ -148,7 +151,10 @@ def сохранить_выдачу(slug, year, res):
     прежняя = годы.get(str(year)) or {}
     if прежняя.get("n") and (not res.get("n") or res.get("med") is None):
         raise RuntimeError("Kolesa вернул пустую выдачу (возможно, сменилась вёрстка); сохранённая цена оставлена без изменений")
-    res = дополнить(прежняя, res)
+    if прежняя.get("n", 0) >= MIN_ADS and res["n"] < MIN_ADS:
+        raise RuntimeError(f"объявлений слишком мало ({res['n']}); сохранённая цена по {прежняя['n']} объявлениям "
+                           "оставлена без изменений")
+    res = {**дополнить(прежняя, res), "date": date.today().isoformat()}
     годы[str(year)] = res
     write_text(FILE, json.dumps(data, ensure_ascii=False, indent=1))
     return res

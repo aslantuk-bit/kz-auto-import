@@ -220,7 +220,7 @@ def _kolesa_block(slug, year, best):
         if c.get("f"):
             same.append(c["f"])
         st.caption(f"По {c['n']} объявлениям из {c['found']} ({', '.join(same)}), Kolesa.kz на "
-                   f"{kolesa.load().get('date', '')[:10]}. Цены объявлений — цены продавцов, торг обычно 5–10%; "
+                   f"{(c['date'] or '')[:10]}. Цены объявлений — цены продавцов, торг обычно 5–10%; "
                    f"машины в объявлениях уже на учёте в РК. [Объявления на Kolesa]({c['url']})")
 
 
