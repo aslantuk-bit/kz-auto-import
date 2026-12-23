@@ -58,6 +58,18 @@ def test_inputs_survive():
     STATE_FILE.unlink(missing_ok=True)
 
 
+def test_no_price():
+    """Цена 0 или пустой объём — просьба заполнить, а не расчёт и не падение."""
+    from ui.common import STATE_FILE
+    STATE_FILE.unlink(missing_ok=True)
+    for mod, key in (("ui.page_calc", "calc_price"), ("ui.page_vehicles", "vh_price")):
+        at = check(page(mod, "render"), f"{mod}: до нуля")
+        at.number_input(key=key).set_value(0.0)
+        check(at, f"{mod}: цена 0")
+        assert any("Укажите цену" in i.value for i in at.info)
+    STATE_FILE.unlink(missing_ok=True)
+
+
 def test_vehicles():
     at = check(page("ui.page_vehicles", "render"), "техника: грузовик")
     for group, kind in (("Мотоциклы", "moto"), ("Самоходная техника", "excavator"), ("Самоходная техника", "combine"),
@@ -101,6 +113,6 @@ def test_misc():
 
 
 if __name__ == "__main__":
-    for t in (test_inputs_survive, test_calc, test_vehicles, test_deals, test_savings, test_analytics, test_rates, test_misc):
+    for t in (test_inputs_survive, test_calc, test_no_price, test_vehicles, test_deals, test_savings, test_analytics, test_rates, test_misc):
         t()
     print("все страницы отрисованы")
