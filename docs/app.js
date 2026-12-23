@@ -10,7 +10,7 @@
 
   let data;
   try {
-    const res = await fetch("data.json?v=1.8.1");
+    const res = await fetch("data.json?v=1.8.2");
     if (!res.ok) throw new Error("HTTP " + res.status);
     data = await res.json();
   } catch (e) {
@@ -472,10 +472,18 @@
     const by = Object.fromEntries(cur.map((g) => [g.route.id, g]));
     const cheap = cur.filter((g) => !isRu(g.route) && !g.blocked).reduce((a, b) => (b.total < a.total ? b : a));
     const dtByAge = Object.fromEntries(pick((g) => g.engine === eng && g.price === price && g.route.id === "dt").map((g) => [g.age, g.total]));
+    // что меняется по ДТ между 2 и 3 годами для выбранного двигателя — те же тексты, что ui/page_analytics.py
+    const at = (a) => grid.find((g) => g.engine === eng && g.price === price && g.route.id === "dt" && g.age === a);
+    const feeWas = Math.round(at(2).reg_fee / C.MRP), feeNow = Math.round(at(3).reg_fee / C.MRP);
+    const dutyFree = at(2).duty === 0 && at(3).duty === 0;
+    const duty = dutyFree ? "пошлина остаётся 0" : "пошлина переходит на ставки для б/у";
+    $("#an-age-note").textContent = `С трёх лет сбор за первичную регистрацию — ${feeNow} МРП (${(feeNow * C.MRP / 1e6).toFixed(2).replace(".", ",")} млн тг) вместо ${feeWas} МРП. По ДТ ${duty}${dutyFree ? "" : " (по ставкам РК по ВТО — 15%)"}. ` +
+      (at(3).fuel === "электро" ? "По ПТД электромобиль в любом возрасте облагается одинаково: пошлина 15% и НДС."
+        : "По ПТД с трёх лет единая ставка считается от объёма, а не от цены, а старше 5 лет она выше (3,0–5,7 €/см³ вместо 1,5–3,6) — второй скачок на графике.");
     const f = [
       `Дешевле всего — <b>${esc(cheap.route.label)}</b>: ${mln(cheap.total)} тг против ${mln(by.dt.total)} тг по ДТ из третьих стран.`,
       `Из России или Беларуси та же машина обойдётся в <b>${mln(by.ru_fl.total)} тг</b> платежей — в ${Math.round(by.ru_fl.total / cheap.total)} раз больше, почти целиком утильсбор.`,
-      `Переход машины из 2 в 3 года добавляет <b>${mln(dtByAge[3] - dtByAge[2])} тг</b> по ДТ: сбор за регистрацию растёт с 50 до 500 МРП, пошлина переходит на ставки для б/у.`,
+      `Переход машины из 2 в 3 года добавляет <b>${mln(dtByAge[3] - dtByAge[2])} тг</b> по ДТ: сбор за регистрацию растёт с ${feeWas} до ${feeNow} МРП, ${duty}.`,
       `ПТД для физлица здесь ${by.ptd.total < by.dt.total ? "дешевле" : "дороже"} ДТ на ${mln(Math.abs(by.ptd.total - by.dt.total))} тг${age >= 5 ? ", но старше 5 лет ЭПТС по ПТД не оформят" : ""}.`,
     ];
     $("#findings").innerHTML = f.map((x) => `<li>${x}</li>`).join("");

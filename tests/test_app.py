@@ -109,6 +109,20 @@ def test_analytics():
     check(at, "аналитика: электромобиль + РФ")
 
 
+def test_analytics_jump_text_follows_engine():
+    """Текст о скачке с 2 на 3 года — по ставкам выбранного двигателя, в выводах и под графиком."""
+    at = check(page("ui.page_analytics", "render"), "аналитика: скачок")
+    for engine, fee, duty in (("Электромобиль", ("25", "250"), "пошлина остаётся 0"),
+                              ("Гибрид (мощнее электромотор) 1.5 л", ("50", "500"), "пошлина остаётся 0"),
+                              ("Бензин 2.0 л", ("50", "500"), "ставки для б/у")):
+        at.selectbox(key="an_engine").set_value(engine)
+        at.run()
+        finding = next(m.value for m in at.markdown if "из 2 в 3" in m.value)
+        assert f"растёт с {fee[0]} до {fee[1]} МРП" in finding and duty in finding, finding
+        under = next(c.value for c in at.caption if c.value.startswith("С трёх лет"))
+        assert f"{fee[1]} МРП" in under and f"вместо {fee[0]} МРП" in under and duty in under, under
+
+
 def test_savings():
     at = check(page("ui.page_savings", "render"), "как сэкономить")
     assert any("Как сэкономить" in t.value for t in at.title)
@@ -129,6 +143,6 @@ def test_misc():
 
 
 if __name__ == "__main__":
-    for t in (test_inputs_survive, test_calc, test_no_price, test_stale_warning_on_every_calculating_page, test_vehicles, test_deals, test_savings, test_analytics, test_rates, test_misc):
+    for t in (test_inputs_survive, test_calc, test_no_price, test_stale_warning_on_every_calculating_page, test_vehicles, test_deals, test_savings, test_analytics, test_analytics_jump_text_follows_engine, test_rates, test_misc):
         t()
     print("все страницы отрисованы")
