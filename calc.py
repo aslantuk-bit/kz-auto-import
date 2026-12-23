@@ -46,7 +46,7 @@ MARKET = {"СБКТС": 200_000, "ЭПТС": 30_000, "брокер": 75_000, "С
 
 
 def stale_notes(today=None):
-    """Чем расчёт устарел на сегодня: МРП прошлого года, старые курсы. Те же тексты — docs/app.js."""
+    """Чем расчёт устарел на сегодня: МРП прошлого года, старые курсы, давняя сверка ставок. Те же тексты — docs/app.js."""
     today = today or date.today()
     out = []
     if today.year > MRP_YEAR:
@@ -54,7 +54,15 @@ def stale_notes(today=None):
                    f"акциза и ОГПО по МРП {today.year} года здесь не пересчитаны.")
     if (today - FX_DATE).days > 30:
         out.append(f"Курсы валют старые — на {FX_DATE:%d.%m.%Y}: суммы в тенге могут заметно отличаться.")
+    if (today - AS_OF).days > 31:   # тот же срок, что «Давность сверки ставок» в актуализации
+        out.append(f"Ставки сверены {AS_OF:%d.%m.%Y}: с тех пор акты и ставки могли измениться.")
     return out
+
+
+def print_stale():
+    """То же напоминание для командной строки."""
+    for note in stale_notes():
+        print("Внимание:", note)
 
 
 def _ogpo_regions():
@@ -412,3 +420,4 @@ def write_scenarios():
 if __name__ == "__main__":
     df = write_scenarios()
     print(df.groupby("маршрут")["доля_обязательных_pct"].median().round(1))
+    print_stale()

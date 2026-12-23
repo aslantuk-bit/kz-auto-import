@@ -5,7 +5,7 @@ import streamlit as st
 import calc
 from ui import charts
 from ui.common import (ROUTE_COLOR, ROUTES, RU_ROUTES, SLOTS, keep, load_rates, load_scenarios, long_components,
-                       money, pct, remember)
+                       money, pct, remember, stale_warnings)
 
 KEYS = {"an_engine": "Бензин 2.0 л", "an_price": 15000, "an_age": 4, "an_ru": False}
 
@@ -51,6 +51,7 @@ def _findings(df, eng, price, age):
 def render():
     df = load_scenarios()
     st.title("Аналитика")
+    stale_warnings()
     st.caption("3 888 расчётов: 9 двигателей × 12 возрастов × 6 цен × 6 маршрутов. Машины из третьих стран — "
                f"с доставкой {money(calc.DELIVERY_EUR)} € до границы ЕАЭС (по ДТ она в таможенной стоимости, "
                "по ПТД — нет). Выберите машину-ориентир — графики ниже пересчитаются для неё.")

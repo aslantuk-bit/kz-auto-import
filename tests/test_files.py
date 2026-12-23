@@ -35,10 +35,29 @@ def test_core_repair():
 
 
 def test_stale_notes():
-    assert not calc.stale_notes(calc.FX_DATE)
+    assert not calc.stale_notes(min(calc.FX_DATE, calc.AS_OF))
+    assert any("сверены" in n for n in calc.stale_notes(calc.AS_OF + timedelta(days=32)))
+    assert not any("сверены" in n for n in calc.stale_notes(calc.AS_OF + timedelta(days=31)))
     later = date(calc.MRP_YEAR + 1, 1, 1)
     assert any("МРП" in n for n in calc.stale_notes(later))
     assert any("Курсы" in n for n in calc.stale_notes(calc.FX_DATE + timedelta(days=31)))
+
+
+def test_command_line_shows_stale_notes():
+    """Напоминание об устаревших курсах и ставках видно и в командной строке (на копии данных)."""
+    import os, shutil, subprocess
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copytree(ROOT / "sources", Path(d) / "sources")
+        shutil.copytree(ROOT / "out", Path(d) / "out")
+        f = Path(d) / "sources" / "raw" / "calc_params.json"
+        p = json.loads(f.read_text(encoding="utf-8"))
+        p["as_of"] = p["fx"]["date"] = "2020-01-01"
+        f.write_text(json.dumps(p), encoding="utf-8")
+        for script in (["calc.py"], ["-m", "abroad.deals"]):
+            r = subprocess.run([sys.executable, *script], cwd=ROOT, capture_output=True, text=True,
+                               env={**os.environ, "KZAI_HOME": d, "PYTHONDONTWRITEBYTECODE": "1"})
+            assert r.returncode == 0, r.stderr[-300:]
+            assert "Курсы валют старые" in r.stdout and "Ставки сверены" in r.stdout, (script, r.stdout[-300:])
 
 
 def test_zero_price_does_not_crash():

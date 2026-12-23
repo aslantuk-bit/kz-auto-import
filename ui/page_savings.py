@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 
 import savings
+from ui.common import stale_warnings
 
 
 @st.cache_data
@@ -42,6 +43,7 @@ def block(b):
 def render():
     d = _data()
     st.title("Как сэкономить")
+    stale_warnings()
     secs = d["sections"]
     st.markdown("  \n".join(f"{i}. [{s['title']}](#{s['id']})" for i, s in enumerate(secs, 1)))
     for s in secs:

@@ -189,6 +189,7 @@ def main():
         for i in out["пункты"]:
             print(f"[{i['статус']:6}] {i['этап']} · {i['что']}: {i['подробно']}")
         print("итог:", out["итог"], "ставки сверены", out["as_of"])
+        sys.modules["calc"].print_stale()
         return
     if not port_busy() and not launch(home):
         subprocess.run(["open", str(home / "logs" / "server.log")], check=False)

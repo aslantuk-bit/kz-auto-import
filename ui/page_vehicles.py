@@ -7,7 +7,7 @@ import streamlit as st
 
 import calc
 import vehicles as V
-from ui.common import TODAY, as_of_line, fx_rates, keep, money, pct, remember
+from ui.common import TODAY, as_of_line, fx_rates, keep, money, pct, remember, stale_warnings
 
 GROUPS = list(dict.fromkeys(v[1] for v in V.KINDS.values()))
 YEARS = list(range(TODAY.year, 1989, -1))
@@ -87,8 +87,7 @@ def render():
     left, right = st.columns([1, 2.4], gap="large")
     with left:
         m = _inputs()
-    for note in calc.stale_notes(TODAY):
-        st.warning(note)
+    stale_warnings(TODAY)
     fields = V.KINDS[m.kind][3]
     if m.price_eur <= 0 or ("cc" in fields and m.cc <= 0 and not m.electric):
         with right:

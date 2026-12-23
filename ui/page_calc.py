@@ -10,7 +10,8 @@ import kolesa
 import tips
 from ui import charts
 from ui.common import (COMP_LABEL, COMP_NORM, COMPONENTS, FUEL_LABEL, ROUTES, RU_ROUTES, TODAY,
-                       as_of_line, fx_rates, keep, long_components, money, pct, remember)
+                       as_of_line, fx_rates, keep, long_components, money, pct, remember,
+                       stale_warnings)
 
 YEARS = list(range(TODAY.year, 1994, -1))
 DEFAULTS = {"calc_price": 15000.0, "calc_cur": "EUR", "calc_deliv": 2000.0, "calc_fuel": "бензин",
@@ -74,8 +75,7 @@ def render():
     left, right = st.columns([1, 2.4], gap="large")
     with left:
         price_eur, deliv_eur, fuel, vol, year, month, with_market, region = _inputs()
-    for note in calc.stale_notes(TODAY):
-        st.warning(note)
+    stale_warnings(TODAY)
     if price_eur <= 0 or (fuel != "электро" and vol <= 0):
         with right:
             st.info("Укажите цену покупки и объём двигателя — без них расчёт был бы неверным.")

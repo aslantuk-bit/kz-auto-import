@@ -94,6 +94,12 @@ def load_scenarios():
     return df
 
 
+def stale_warnings(today=None):
+    """Напоминание об устаревших курсах и ставках — на каждой странице, где показан расчёт."""
+    for note in calc.stale_notes(today):
+        st.warning(note)
+
+
 def fx_rates():
     return dict(calc.FX)
 

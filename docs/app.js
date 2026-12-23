@@ -27,6 +27,7 @@
   const stale = [];   // те же тексты, что calc.stale_notes
   if (TODAY.y > C.MRP_YEAR) stale.push(`Идёт ${TODAY.y} год, а расчёт — по МРП ${C.MRP_YEAR} года (${C.MRP} тг): сборы, утильсбор, порог акциза и ОГПО по МРП ${TODAY.y} года здесь не пересчитаны.`);
   if (Math.floor((Date.UTC(TODAY.y, TODAY.m - 1, now.getDate()) - Date.parse(data.fxDate)) / 864e5) > 30) stale.push(`Курсы валют старые — на ${dmy(data.fxDate)}: суммы в тенге могут заметно отличаться.`);
+  if (Math.floor((Date.UTC(TODAY.y, TODAY.m - 1, now.getDate()) - Date.parse(data.asOf)) / 864e5) > 31) stale.push(`Ставки сверены ${dmy(data.asOf)}: с тех пор акты и ставки могли измениться.`);
   $("#stale").hidden = !stale.length;
   $("#stale").innerHTML = stale.map((t) => `<div class="flag">${esc(t)}</div>`).join("");
 

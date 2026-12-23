@@ -80,6 +80,22 @@ def test_vehicles():
         check(at, f"техника: {kind}")
 
 
+def test_stale_warning_on_every_calculating_page():
+    """Курсы и ставки устарели — предупреждение есть везде, где показан расчёт, а не только в «Актуализации»."""
+    from datetime import date
+
+    import calc
+    old = calc.FX_DATE, calc.AS_OF
+    calc.FX_DATE = calc.AS_OF = date(2020, 1, 1)
+    try:
+        for mod in ("page_calc", "page_vehicles", "page_deals", "page_savings", "page_analytics"):
+            at = check(page(f"ui.{mod}", "render"), f"{mod}: старые курсы")
+            text = " ".join(w.value for w in at.warning)
+            assert "Курсы валют старые" in text and "Ставки сверены" in text, (mod, text)
+    finally:
+        calc.FX_DATE, calc.AS_OF = old
+
+
 def test_deals():
     at = check(page("ui.page_deals", "render"), "что выгодно ввезти")
     at.toggle(key="dl_pos").set_value(False)
@@ -113,6 +129,6 @@ def test_misc():
 
 
 if __name__ == "__main__":
-    for t in (test_inputs_survive, test_calc, test_no_price, test_vehicles, test_deals, test_savings, test_analytics, test_rates, test_misc):
+    for t in (test_inputs_survive, test_calc, test_no_price, test_stale_warning_on_every_calculating_page, test_vehicles, test_deals, test_savings, test_analytics, test_rates, test_misc):
         t()
     print("все страницы отрисованы")

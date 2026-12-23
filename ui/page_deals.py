@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 
 from abroad import deals
-from ui.common import money
+from ui.common import money, stale_warnings
 
 
 @st.cache_data(show_spinner=False)
@@ -17,6 +17,7 @@ def _mln(v):
 
 def render():
     st.title("Что выгодно ввезти")
+    stale_warnings()
     d = _data()
     routes = ", ".join(r["name"] for r in d["routes"].values())
     st.caption(f"Медиана объявлений за рубежом + вывоз и доставка + все платежи по самому дешёвому маршруту + брокер, "
