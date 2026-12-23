@@ -90,3 +90,10 @@ def test_редакции_цены_и_журнал_не_теряются(пап�
     assert models["c/d"]["years"]["2021"]["med"] == 1_000_000
     assert models["a/b"]["years"]["2020"]["med"] == 2_000_000
     assert (home / "out" / "актуализация_журнал.csv").read_text(encoding="utf-8") == "время\n1\n"
+
+
+def test_испорченные_прежние_данные_не_мешают_открыться(папки):
+    home, прежние, _ = папки
+    p = прежние({**СБОРКА, "fx": "не словарь"})
+    assert p["fx"] == СБОРКА["fx"]
+    assert (home / "data_version.txt").read_text() == kzai_app.DATA_VERSION

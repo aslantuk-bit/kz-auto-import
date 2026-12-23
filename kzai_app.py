@@ -53,7 +53,13 @@ def ensure_data(home):
     for sub in DATA_DIRS:
         if not (home / sub).exists():
             shutil.copytree(bundle_dir() / sub, home / sub)
-    new_params = backup is not None and carry_over(backup, home)
+    new_params = False
+    if backup is not None:
+        try:
+            new_params = carry_over(backup, home)
+        except Exception as e:  # прежние файлы могли быть любыми: программа открывается и со вложенными данными
+            print(f"прежние курсы и цены перенесены не все, они в {backup}: {e}", file=sys.stderr)
+            new_params = True   # часть могла перенестись: таблицы посчитать заново
     stamp.write_text(DATA_VERSION)
     if new_params:
         rebuild()
