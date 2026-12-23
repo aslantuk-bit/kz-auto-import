@@ -53,6 +53,35 @@ def _свойства_tas(путь):
     dm, py = Path.home() / "konst-analiz/tools/doc_meta.py", Path.home() / "docrag/.venv/bin/python"
     if dm.exists() and py.exists():
         subprocess.run([str(py), str(dm), "fix", путь], check=False, capture_output=True)
+        чинить_свойства(путь)
+
+
+ПРОСТРАНСТВА = {"dc": "http://purl.org/dc/elements/1.1/", "dcterms": "http://purl.org/dc/terms/",
+                "xsi": "http://www.w3.org/2001/XMLSchema-instance"}
+
+
+def чинить_свойства(путь):
+    """openpyxl с lxml объявляет пространства имён на самих полях; после их замены в docProps/core.xml остаются
+    префиксы без объявления, и книга не открывается. Дописывает объявления в корень, остальное не трогает."""
+    import os
+    import re
+    import zipfile
+    with zipfile.ZipFile(путь) as z:
+        части = [(i, z.read(i)) for i in z.infolist()]
+    core = next((b.decode("utf-8") for i, b in части if i.filename == "docProps/core.xml"), "")
+    корень = re.search(r"<cp:coreProperties[^>]*>", core)
+    if not корень:
+        return
+    нет = "".join(f' xmlns:{п}="{u}"' for п, u in ПРОСТРАНСТВА.items()
+                  if re.search(rf"[<\s]{п}:", core) and f"xmlns:{п}=" not in корень.group(0))
+    if not нет:
+        return
+    core = core.replace(корень.group(0), корень.group(0)[:-1] + нет + ">", 1)
+    временный = f"{путь}.tmp"
+    with zipfile.ZipFile(временный, "w", zipfile.ZIP_DEFLATED) as z:
+        for i, b in части:
+            z.writestr(i, core.encode("utf-8") if i.filename == "docProps/core.xml" else b)
+    os.replace(временный, путь)
 
 
 def main():
