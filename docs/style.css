@@ -134,6 +134,7 @@ tr.blocked td { color: var(--ink-3); }
 #cmp-table td:last-child { min-width: 200px; }
 tr.is-best td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .flags { display: grid; gap: 6px; margin-top: 10px; }
+.flags[hidden] { display: none; }
 .flag { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
 .chip { display: inline-block; padding: 1px 7px; border-radius: 99px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
 .chip.rel-А { border-color: var(--s3); }

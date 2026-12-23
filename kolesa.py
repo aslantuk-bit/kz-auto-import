@@ -141,7 +141,8 @@ def сохранить_выдачу(slug, year, res):
         try:
             json.loads(FILE.read_text(encoding="utf-8"))
         except ValueError as e:   # load() вернул бы пустое, и запись стёрла бы все сохранённые цены
-            raise RuntimeError("файл сохранённых цен повреждён — новая цена не записана") from e
+            raise RuntimeError(f"файл сохранённых цен повреждён, новая цена не записана. Верните его из "
+                               f"папки backup-… рядом с данными или удалите, чтобы собирать заново: {FILE}") from e
     data = load()
     годы = data.setdefault("models", {}).setdefault(slug, {"years": {}}).setdefault("years", {})
     прежняя = годы.get(str(year)) or {}

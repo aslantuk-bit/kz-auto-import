@@ -72,6 +72,37 @@ def test_bad_rates_and_stub_page_change_nothing():
             _swap(actualize, **old)
 
 
+def test_real_jump_of_rate_can_be_accepted():
+    """Настоящий скачок курса не застревает навсегда: его предлагают применить."""
+    with tempfile.TemporaryDirectory() as d:
+        params = Path(d) / "p.json"
+        params.write_text(actualize.PARAMS.read_text(encoding="utf-8"), encoding="utf-8")
+        fx = {**json.loads(params.read_text(encoding="utf-8"))["fx"]}
+        new = {c: round(fx[c] * (1.6 if c == "RUB" else 1), 4) for c in ("EUR", "USD", "CNY", "RUB")}
+        xml = "<r>" + "".join(f"<item><title>{c}</title><description>{v}</description></item>" for c, v in new.items()) + "</r>"
+        old = _swap(actualize, PARAMS=params, REPORT=Path(d) / "r.json", fetch=lambda url, timeout=60: xml)
+        try:
+            rep = actualize.Report()
+            actualize.step_fx(rep, date.today())
+            assert json.loads(params.read_text(encoding="utf-8"))["fx"] == fx
+            actualize.apply(rep.items[-1]["действие"])
+            got = json.loads(params.read_text(encoding="utf-8"))["fx"]
+            assert {c: got[c] for c in new} == new
+        finally:
+            _swap(actualize, **old)
+
+
+def test_two_threads_write_whole_files():
+    from concurrent.futures import ThreadPoolExecutor
+    import paths
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "k.json"
+        with ThreadPoolExecutor(8) as pool:
+            for _ in range(60):
+                list(pool.map(lambda n: paths.write_text(f, json.dumps(["я" * n] * 50)), range(100, 900, 100)))
+                json.loads(f.read_text(encoding="utf-8"))
+
+
 def test_broken_prices_file_is_not_overwritten():
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "k.json"

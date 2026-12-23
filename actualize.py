@@ -133,11 +133,15 @@ def step_fx(rep, today):
         rep.add("Курсы", "Курсы НБРК", "fail", f"в ответе не все валюты: {sorted(rates)}", NBK.format(today))
         return
     odd = [c for c, v in rates.items() if not v > 0 or (old.get(c) and not 2 / 3 < v / old[c] < 1.5)]
-    if odd:   # скорее сбой разбора или чужой ответ, чем настоящий курс: прежние курсы остаются
-        rep.add("Курсы", "Курсы НБРК", "fail", "не применены, неправдоподобные значения: "
-                + ", ".join(f"{c} {old.get(c)} → {rates[c]}" for c in odd), NBK.format(today))
+    new = {"date": fx_date.isoformat(), **rates}
+    if odd:   # скорее сбой разбора или чужой ответ, чем настоящий курс: прежние остаются, пока вы не подтвердите
+        real = all(v > 0 for v in rates.values())
+        rep.add("Курсы", "Курсы НБРК", "warn" if real else "fail", "не применены, неправдоподобные значения: "
+                + ", ".join(f"{c} {old.get(c)} → {rates[c]}" for c in odd)
+                + (". Если курс и правда такой, примените" if real else ""), NBK.format(today),
+                {"type": "param", "key": "fx", "value": new} if real else None)
         return
-    p["fx"] = {"date": fx_date.isoformat(), **rates}
+    p["fx"] = new
     save(PARAMS, p)
     diff = ", ".join(f"{c} {old.get(c)} → {rates[c]}" for c in ("EUR", "USD", "CNY", "RUB") if old.get(c) != rates[c])
     rep.add("Курсы", "Курсы НБРК", "ok",
