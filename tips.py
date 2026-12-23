@@ -130,11 +130,11 @@ def for_car(price_eur, deliv_eur, fuel, cc, age, age_reg, year, month, today_yea
         be = _breakeven(run, ptd["итого_обязательные"])
         if be is not None and be > deliv_eur:
             routes["dt"] = f"ПТД станет выгоднее при доставке больше {eur(be)}"
-    elif age > 5:
+    elif age >= 5:
         routes["ptd"] = "Старше 5 лет: ЭПТС по ПТД не оформят — только ДТ"
 
     # 4а. ПТД и дни рождения машины
-    if age <= 5:
+    if age < 5:
         if age < 3:
             by, bm = year + 3, month
             later = run("ПТД", age=3, age_reg=by - year)
@@ -144,10 +144,10 @@ def for_car(price_eur, deliv_eur, fuel, cc, age, age_reg, year, month, today_yea
                 tip("ptd_wait", "сейчас", f"Подождать до {bm:02d}.{by} и оформить по ПТД: всего {money(later['итого_обязательные'])} "
                                           f"вместо {money(best)} сейчас (вместе со сбором за регистрацию)",
                     best - later["итого_обязательные"])
-        elif age <= 5:
-            lines["ptd"]["ЕТП_СТП"] = (f"ПТД — пока машине не больше 5 полных лет, до {month:02d}.{year + 6}: потом "
+        else:
+            lines["ptd"]["ЕТП_СТП"] = (f"ПТД — пока машине нет 5 лет, до {month:02d}.{year + 5}: потом "
                                        "ЭПТС по ПТД не оформят")
-            tip("ptd_deadline", "внимание", f"ПТД доступен до {month:02d}.{year + 6}, пока машине не больше 5 полных лет: "
+            tip("ptd_deadline", "внимание", f"ПТД доступен до {month:02d}.{year + 5}, пока машине нет 5 лет: "
                                             "потом ЭПТС по ПТД не оформят")
 
     # 5. Доставка в таможенной стоимости

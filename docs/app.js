@@ -475,7 +475,7 @@
       `Дешевле всего — <b>${esc(cheap.route.label)}</b>: ${mln(cheap.total)} тг против ${mln(by.dt.total)} тг по ДТ из третьих стран.`,
       `Из России или Беларуси та же машина обойдётся в <b>${mln(by.ru_fl.total)} тг</b> платежей — в ${Math.round(by.ru_fl.total / cheap.total)} раз больше, почти целиком утильсбор.`,
       `Переход машины из 2 в 3 года добавляет <b>${mln(dtByAge[3] - dtByAge[2])} тг</b> по ДТ: сбор за регистрацию растёт с 50 до 500 МРП, пошлина переходит на ставки для б/у.`,
-      `ПТД для физлица здесь ${by.ptd.total < by.dt.total ? "дешевле" : "дороже"} ДТ на ${mln(Math.abs(by.ptd.total - by.dt.total))} тг${age > 5 ? ", но старше 5 лет ЭПТС по ПТД не оформят" : ""}.`,
+      `ПТД для физлица здесь ${by.ptd.total < by.dt.total ? "дешевле" : "дороже"} ДТ на ${mln(Math.abs(by.ptd.total - by.dt.total))} тг${age >= 5 ? ", но старше 5 лет ЭПТС по ПТД не оформят" : ""}.`,
     ];
     $("#findings").innerHTML = f.map((x) => `<li>${x}</li>`).join("");
 
@@ -499,8 +499,8 @@
       const pt = grid.find((g) => g.route.id === "ptd" && g.engine === eng && g.price === p && g.age === a);
       const dt = grid.find((g) => g.route.id === "dt" && g.engine === eng && g.price === p && g.age === a);
       const d = (pt.total - dt.total) / 1e6;
-      cells.push({ a, p, d, na: a > 5 });
-      if (a <= 5) lim = Math.max(lim, Math.abs(d));
+      cells.push({ a, p, d, na: a >= 5 });
+      if (a < 5) lim = Math.max(lim, Math.abs(d));
     }
     const mix = (c1, c2, t) => { const h = (c) => c.match(/\w\w/g).map((x) => parseInt(x, 16)); const A = h(c1), B = h(c2); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",")})`; };
     const color = (d) => { const t = Math.min(Math.abs(d) / lim, 1); return d < 0 ? (t < .5 ? mix(mid, neg2, t * 2) : mix(neg2, neg, (t - .5) * 2)) : (t < .5 ? mix(mid, pos2, t * 2) : mix(pos2, pos, (t - .5) * 2)); };

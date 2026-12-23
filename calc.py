@@ -130,7 +130,7 @@ class Car:
     стоимость_eur: float      # цена покупки (цена сделки), EUR
     тип: str                  # см. FUELS; гибрид_двс — мощнее ДВС, гибрид_эл — мощнее электромотор
     объём: int = 0            # см³, для электро 0
-    возраст: int = 0          # полных лет с выпуска (для таможни: <3 — новый)
+    возраст: int = 0          # полных лет с выпуска (<3 — новый; 5 и 7 — уже «прошло более 5 (7) лет»)
     режим: str = "ДТ"
     происхождение: str = "третьи"   # «третьи» или «РФ_РБ»
     возраст_рег: int | None = None  # для сбора за регистрацию: текущий год − год выпуска; None = возраст
@@ -203,7 +203,7 @@ def duty_ett(c: Car):
     else:
         b = _band(c.объём, ETT_DIESEL_EDGES)
         mn, over7 = ETT_DIESEL_MIN_3_7[b], ETT_DIESEL_OVER7[b]
-    if c.возраст <= 7:
+    if c.возраст < 7:
         return max(0.20 * v_kzt, mn * c.объём * EUR)
     return over7 * c.объём * EUR
 
@@ -215,7 +215,7 @@ def duty_wto(c: Car):
         return 0.0
     if c.возраст < 3:
         return None
-    if c.возраст <= 7:
+    if c.возраст < 7:
         return 0.15 * v_kzt
     if c.тип in ("бензин", "гибрид_двс") and 1500 < c.объём <= 3000:
         return min(max(0.5 * c.объём * EUR, 0.15 * v_kzt), 0.18 * v_kzt)
@@ -232,7 +232,7 @@ def etp(c: Car):
             if c.стоимость_eur <= limit:
                 return max(pct * c.стоимость_eur, mn * c.объём) * EUR
     b = _band(c.объём, PTD_EDGES)
-    rate = PTD_3_5[b] if c.возраст <= 5 else PTD_OVER5[b]
+    rate = PTD_3_5[b] if c.возраст < 5 else PTD_OVER5[b]
     return rate * c.объём * EUR
 
 
@@ -346,7 +346,7 @@ def calc(c: Car) -> dict:
     r["доля_обязательных_pct"] = 100 * r["итого_обязательные"] / v_kzt if v_kzt else 0.0
     r["налог_на_транспорт_год"] = transport_tax(c)
     flags = []
-    if c.режим == "ПТД" and c.возраст > 5:
+    if c.режим == "ПТД" and c.возраст >= 5:
         flags.append("ЭПТС по ПТД только до 5 лет (приказ МПС № 474, с 26.09.2026, по СМИ) — регистрация невозможна")
     if r["ставка_пошлины"].startswith("ВТО"):
         flags.append("условный выпуск: обращение только в РК")

@@ -22,7 +22,7 @@
       let mn, over7;
       if (ice === "бензин") { const b = band(c.cc, K.ETT_PETROL_EDGES); mn = K.ETT_PETROL_MIN_3_7[b]; over7 = K.ETT_PETROL_OVER7[b]; }
       else { const b = band(c.cc, K.ETT_DIESEL_EDGES); mn = K.ETT_DIESEL_MIN_3_7[b]; over7 = K.ETT_DIESEL_OVER7[b]; }
-      if (c.age <= 7) return Math.max(0.20 * v, mn * c.cc * K.EUR);
+      if (c.age < 7) return Math.max(0.20 * v, mn * c.cc * K.EUR);
       return over7 * c.cc * K.EUR;
     }
 
@@ -30,7 +30,7 @@
       const v = baseEur(c) * K.EUR;
       if (isEl(c.fuel)) return 0;
       if (c.age < 3) return null;
-      if (c.age <= 7) return 0.15 * v;
+      if (c.age < 7) return 0.15 * v;
       if ((c.fuel === "бензин" || c.fuel === "гибрид_двс") && c.cc > 1500 && c.cc <= 3000)
         return Math.min(Math.max(0.5 * c.cc * K.EUR, 0.15 * v), 0.18 * v);
       return Math.max(0.15 * v, 0.6 * c.cc * K.EUR);
@@ -43,7 +43,7 @@
           if (limit === null || c.price_eur <= limit) return Math.max(pct * c.price_eur, mn * c.cc) * K.EUR;
       }
       const b = band(c.cc, K.PTD_EDGES);
-      return (c.age <= 5 ? K.PTD_3_5[b] : K.PTD_OVER5[b]) * c.cc * K.EUR;
+      return (c.age < 5 ? K.PTD_3_5[b] : K.PTD_OVER5[b]) * c.cc * K.EUR;
     }
 
     function abroad(c) {   // платежи в стране растаможки: пошлина по ЕТТ, НДС (только у физлица), сборы
@@ -134,7 +134,7 @@
       r.share_pct = v ? 100 * r.total / v : 0;
       r.tax_year = transportTax(c);
       const flags = [];
-      if (c.mode === "ПТД" && c.age > 5) flags.push("ЭПТС по ПТД только до 5 лет (приказ МПС № 474, с 26.09.2026, по СМИ) — регистрация невозможна");
+      if (c.mode === "ПТД" && c.age >= 5) flags.push("ЭПТС по ПТД только до 5 лет (приказ МПС № 474, с 26.09.2026, по СМИ) — регистрация невозможна");
       if (r.duty_basis.startsWith("ВТО")) flags.push("условный выпуск: обращение только в РК");
       if (c.mode === "ДТ" || c.mode === "ПТД") flags.push(K.FLAG_SBKTS_LIMIT, K.FLAG_EURO5);
       if (transit(c)) {

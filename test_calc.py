@@ -27,10 +27,23 @@ def test_petrol_2000_5y_dt():
           + 3.5 * 50 * MRP + 500 * MRP + SRTS_PLATES)
 
 
-def test_petrol_2000_5y_ptd():
-    r = calc.calc(Car(15000, "бензин", 2000, 5, "ПТД"))
+def test_petrol_2000_4y_ptd():
+    r = calc.calc(Car(15000, "бензин", 2000, 4, "ПТД"))
     close(r["ЕТП_СТП"], 2.7 * 2000 * EUR)             # 3–5 лет, 1800–2300 см³
     assert r["НДС"] == 0 and r["таможенный_сбор"] == 0
+
+
+def test_age_limits_start_right_after_anniversary():
+    # «с момента выпуска прошло более 5 (7) лет»: возраст — полные годы, 5 лет и 1 месяц — это 5
+    r = calc.calc(Car(15000, "бензин", 2000, 5, "ПТД"))
+    close(r["ЕТП_СТП"], 4.8 * 2000 * EUR)             # Решение № 107, прил. 2, табл. 2, п. 3
+    assert "только до 5 лет" in r["примечания"]
+    assert "только до 5 лет" not in calc.calc(Car(15000, "бензин", 2000, 4, "ПТД"))["примечания"]
+    seven, six = Car(15000, "бензин", 2000, 7, "ДТ"), Car(15000, "бензин", 2000, 6, "ДТ")
+    close(calc.duty_ett(seven), 2.2 * 2000 * EUR)     # ЕТТ, старше 7 лет
+    close(calc.duty_ett(six), max(0.20 * 15000, 0.44 * 2000) * EUR)
+    close(calc.duty_wto(Car(5000, "бензин", 2000, 7, "ДТ")), 0.18 * 5000 * EUR)   # Решение № 59
+    close(calc.duty_wto(Car(5000, "бензин", 2000, 6, "ДТ")), 0.15 * 5000 * EUR)
 
 
 def test_new_ptd_value_bands():
