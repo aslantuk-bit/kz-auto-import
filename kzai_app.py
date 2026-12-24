@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 APP_NAME = "Ввоз авто в РК"
-PORT = 8790
+PORT = 8796
 URL = f"http://localhost:{PORT}"
 FROZEN = getattr(sys, "frozen", False)
 DATA_DIRS = ("sources/raw", "out")

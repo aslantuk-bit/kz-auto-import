@@ -7,7 +7,7 @@ from pathlib import Path
 HOME = Path(os.environ.get("KZAI_HOME") or Path(__file__).resolve().parent)
 RAW = HOME / "sources" / "raw"
 OUT = HOME / "out"
-PORT = 8790
+PORT = 8796   # 8790 занимает чат ZTE (Open WebUI)
 
 
 @contextmanager
