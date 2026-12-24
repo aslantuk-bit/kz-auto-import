@@ -14,7 +14,7 @@ from calc import EUR, Car
 
 ROUTES = (("dt", "ДТ", "третьи"), ("ptd", "ПТД", "третьи"), ("kg_ul", "ЕАЭС_ЮЛ", "третьи"),
           ("kg_fl", "ЕАЭС_ФЛ", "третьи"), ("ru_ul", "ЕАЭС_ЮЛ", "РФ_РБ"), ("ru_fl", "ЕАЭС_ФЛ", "РФ_РБ"))
-MRP_NEXT, MRP_NEXT_YEAR = 4693, 2027   # проект закона о бюджете на 2027–2029 годы (блок G)
+MRP_NEXT, MRP_NEXT_YEAR = 4693, 2027   # Закон от 30.11.2026 № 14-І о бюджете на 2027–2029 годы
 
 
 def _r(x):
@@ -183,13 +183,13 @@ def for_car(price_eur, deliv_eur, fuel, cc, age, age_reg, year, month, today_yea
         d = rows[rid]["итого_обязательные"] - best
         routes[rid] = f"{'Выше' if d > 0 else 'Ниже'} лучшего маршрута на {money(d)}: утильсбор ×2 (цена — рынка РФ/РБ)"
 
-    # 9. Рост МРП с 1 января (пока следующий МРП — проект)
+    # 9. Рост МРП с 1 января (следующий МРП уже утверждён)
     if today_month >= 9 and calc.MRP_YEAR == today_year and MRP_NEXT_YEAR == today_year + 1:
         r = rows[best_id]
         mrp_part = r["утильсбор"] + r["сбор_первичная_регистрация"] + r["СРТС_и_номера"] + r["таможенный_сбор"]
         d = mrp_part * (MRP_NEXT / calc.MRP - 1)
         if d > 0:
-            tip("mrp_next", "сейчас", f"До конца года: с 1 января МРП по проекту бюджета {_num(MRP_NEXT)} тг — "
+            tip("mrp_next", "сейчас", f"До конца года: с 1 января МРП {_num(MRP_NEXT)} тг — "
                                       f"утильсбор и сборы для этой машины вырастут на {money(d)}", d)
 
     general.sort(key=lambda t: (-t["saving"], t["id"]))
