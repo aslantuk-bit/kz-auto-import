@@ -16,7 +16,6 @@ import vehicles as V
 from abroad import autoline, autoscout_moto
 from paths import RAW
 
-YEAR = calc.AS_OF.year
 MIN_KOLESA, MIN_ABROAD = 4, 5
 # Доставка до границы ЕАЭС и вывоз, EUR — ориентиры («Г»): тягач своим ходом €1,8 тыс.; экскаватор на трале
 # €6 тыс.; мотоцикл в сборном грузе €800; вывозные документы €400 / €400 / €200.
@@ -58,7 +57,8 @@ def _kolesa(kd, section, brands, pattern):
 
 def landed(price_eur, year, params, delivery, export_eur):
     """Ввоз под ключ, тг: самый дешёвый маршрут из третьих стран с возможной регистрацией → (итого, режим, расчёт)."""
-    m = V.Machine(params["kind"], price_eur, max(YEAR - year, 0), YEAR - year, delivery,
+    age = calc.AS_OF.year - year   # год не запоминаем при запуске: программа может работать и через Новый год
+    m = V.Machine(params["kind"], price_eur, max(age, 0), age, delivery,
                   **{k: v for k, v in params.items() if k != "kind"})
     best = None
     for _rid, mode, origin in V.routes_for(m):

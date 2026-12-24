@@ -11,7 +11,6 @@ import calc
 import kolesa
 from paths import OUT, RAW
 
-TODAY_YEAR = calc.AS_OF.year
 KRW_KZT = 33.97 / 100        # НБРК на 18.10.2026
 AED_KZT = 123.11
 # Доставка до границы ЕАЭС и вывоз из страны покупки, EUR — рыночные ориентиры («Г»):
@@ -48,10 +47,10 @@ def landed(price_eur, fuel, cc, year, route, month=None):
 
     Возраст для таможни — полные годы, как в калькуляторе, когда известен месяц выпуска. Когда известен только год
     (все нынешние выгрузки abroad_*.json), это разность годов: машина 4 лет 11 месяцев считается пятилетней."""
-    age = calc.full_years(year, month, calc.AS_OF) if month else max(TODAY_YEAR - year, 0)
+    age = calc.full_years(year, month, calc.AS_OF) if month else max(calc.AS_OF.year - year, 0)
     best = None
     for mode in ("ДТ", "ПТД"):
-        car = calc.Car(price_eur, FUEL[fuel], cc, age, mode, "третьи", TODAY_YEAR - year, route["delivery_eur"])
+        car = calc.Car(price_eur, FUEL[fuel], cc, age, mode, "третьи", calc.AS_OF.year - year, route["delivery_eur"])
         r = calc.calc(car)
         if any(f in r["примечания"] for f in ("регистрация невозможна",)):
             continue

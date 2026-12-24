@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import conftest  # noqa: E402,F401 — копия данных, и когда файл запущен сам по себе
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 

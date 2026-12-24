@@ -19,9 +19,9 @@ import glossary  # noqa: E402
 import kolesa  # noqa: E402
 from abroad import deals  # noqa: E402
 import savings  # noqa: E402
-from paths import OUT, write_text  # noqa: E402
+from paths import HOME, OUT, write_text  # noqa: E402
 
-DOCS = ROOT / "docs"
+DOCS = HOME / "docs"   # в репозитории это его docs; в собранной программе и в тестах папки сайта рядом с кодом не трогаем
 RATE_COLS = {
     "id": "id", "блок": "block", "этап": "stage", "вид_платежа": "kind", "категория_ТС": "category",
     "категория_ЕЭК": "eec", "код_ТНВЭД": "hs", "тип_двигателя": "fuel", "объём_от_см3": "cc_from",
